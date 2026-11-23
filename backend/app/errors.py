@@ -23,6 +23,10 @@ class BadRequestError(AppError):
     status = 400
 
 
+class UnauthorizedError(AppError):
+    status = 401
+
+
 class ForbiddenError(AppError):
     status = 403
 

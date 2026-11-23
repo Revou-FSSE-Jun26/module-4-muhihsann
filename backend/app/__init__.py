@@ -7,8 +7,14 @@ from app.errors import register_error_handlers, register_jwt_handlers
 from app.extensions import cors, db, jwt, migrate
 from config import load_config
 
-# Each feature blueprint is appended here as it is built (tasks 6-14).
-BLUEPRINTS = []
+
+def _blueprints():
+    # Imported here, not at module level, so blueprints can import models without a cycle.
+    from app.blueprints.auth import auth_bp
+    from app.blueprints.users import users_bp
+    from app.health import health_bp
+
+    return [health_bp, auth_bp, users_bp]
 
 
 def create_app(config_name=None):
@@ -26,7 +32,7 @@ def create_app(config_name=None):
     register_error_handlers(app)
     register_jwt_handlers()
 
-    for blueprint in BLUEPRINTS:
+    for blueprint in _blueprints():
         app.register_blueprint(blueprint, url_prefix="/api")
 
     return app

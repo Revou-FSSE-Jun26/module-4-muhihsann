@@ -89,7 +89,7 @@ if comment.user_id != user_id:
 
 ## BE-05: Raise typed exceptions in services, translate them once
 
-**Rule:** Services raise `BadRequestError`, `NotFoundError`, `ForbiddenError`, or `ConflictError` (defined in `app/errors.py`). Do not name an app exception `ValidationError`, because it clashes with `marshmallow.ValidationError`, which has its own 400 handler. One set of `@app.errorhandler` functions translates them into the envelope. Routes do not use `try/except` for these.
+**Rule:** Services raise `BadRequestError`, `UnauthorizedError`, `NotFoundError`, `ForbiddenError`, or `ConflictError` (defined in `app/errors.py`). Do not name an app exception `ValidationError`, because it clashes with `marshmallow.ValidationError`, which has its own 400 handler. One set of `@app.errorhandler` functions translates them into the envelope. Routes do not use `try/except` for these.
 
 **Rationale:** Status mapping lives in one place and services stay free of Flask response code.
 

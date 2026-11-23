@@ -88,7 +88,7 @@ def rebalance(column_id):
 
 ## DB-05: Soft-delete filtering is mandatory on reads
 
-**Rule:** Every query on a soft-deletable model filters `deleted_at.is_(None)`. Use the model's `active()` classmethod instead of hand-writing the filter. Hard `DELETE` is only allowed in test teardown.
+**Rule:** Every query on a soft-deletable model filters `deleted_at.is_(None)`. Use the model's `active()` classmethod instead of hand-writing the filter. Hard `DELETE` is only allowed in test teardown. One exception: a check that mirrors a database unique constraint (such as "is this email taken?") queries all rows with `Model.query`, because the constraint covers soft-deleted rows too. Mark the line with a comment that says so.
 
 **Rationale:** A single forgotten filter resurrects deleted cards in the board view. Centralizing it makes the filter hard to forget.
 

@@ -151,3 +151,29 @@ board = (Board.active()
 > **Rule:** Services raise `BadRequestError`, `NotFoundError`, `ForbiddenError`, or `ConflictError` (defined in `app/errors.py`). Do not name an app exception `ValidationError`, because it clashes with `marshmallow.ValidationError`, which has its own 400 handler.
 
 **Why:** If a service did `from app.errors import ValidationError` in a file that also used Marshmallow, one import would silently shadow the other. The wrong 400 handler would run, and the per-field `details` from R1.3 would disappear. The guideline now names the class and says why. `errors.py` imports Marshmallow's class as `SchemaValidationError` to make the difference visible.
+
+---
+
+## Round 5: Auth and Users review (2026-11-12)
+
+**Trigger:** I reviewed the generated `auth/service.py` and `users/service.py` against `database.md`. Both email-uniqueness checks use `User.query` instead of `User.active()`, which breaks DB-05 as written. On a closer look the code was right and the guideline was incomplete.
+
+### C-10: Uniqueness checks and soft delete (`guidelines/database.md` DB-05)
+
+**Before**
+> **Rule:** Every query on a soft-deletable model filters `deleted_at.is_(None)`. Use the model's `active()` classmethod instead of hand-writing the filter. Hard `DELETE` is only allowed in test teardown.
+
+**After**
+> ...Hard `DELETE` is only allowed in test teardown. One exception: a check that mirrors a database unique constraint (such as "is this email taken?") queries all rows with `Model.query`, because the constraint covers soft-deleted rows too. Mark the line with a comment that says so.
+
+**Why:** `users.email` has a unique index over every row, including soft-deleted ones. If the "email taken?" check used `active()`, a soft-deleted user's email would look free, the insert would hit the unique index, and the request would fail with a 500 instead of a clean 409 (R1.2, R15.4). Without the exception, the next AI pass would "fix" correct code back into that bug.
+
+### C-11: 401 from services (`guidelines/backend.md` BE-05)
+
+**Before**
+> Services raise `BadRequestError`, `NotFoundError`, `ForbiddenError`, or `ConflictError`.
+
+**After**
+> Services raise `BadRequestError`, `UnauthorizedError`, `NotFoundError`, `ForbiddenError`, or `ConflictError`.
+
+**Why:** A wrong password (R2.2) is decided in the login service, not by `@jwt_required`. With no 401 exception on the list, generated code would either build a response inside the service (breaking BE-05) or raise `ForbiddenError` and return 403, which tells the frontend "you're logged in but not allowed" instead of "log in again".

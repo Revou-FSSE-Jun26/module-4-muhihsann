@@ -35,16 +35,16 @@ Legend: `[ ]` not started, `[x]` done.
 
 ## Phase B: Backend blueprints (each with its pytest file)
 
-- [ ] **6. Health and Auth blueprint** (`app/health.py`, `app/blueprints/auth/`)
-  - [ ] 6.1 `GET /api/health`, returns 200 `{ status: "ok" }` with no token · ACs: R16.1 · Design: 5.2
-  - [ ] 6.2 `POST /api/auth/register`: `RegisterSchema`, hash the password, 201 / 400 / 409 · ACs: R1.1, R1.2, R1.3 · Design: 5.3 · Guidelines: BE-06, BE-07, BE-10, DB-09
-  - [ ] 6.3 `POST /api/auth/login`: `LoginSchema`, 200 `{ token, expires_in, user }` / 401 with one shared message · ACs: R2.1, R2.2 · Design: 5.3 · Guidelines: BE-08, BE-10
-  - [ ] 6.4 `backend/tests/test_auth.py`, `test_health.py`: success, duplicate email, missing fields, wrong password, unknown email (same message), no password in any response, 401 on a protected route without a token (R3.4)
+- [x] **6. Health and Auth blueprint** (`app/health.py`, `app/blueprints/auth/`)
+  - [x] 6.1 `GET /api/health`, returns 200 `{ status: "ok" }` with no token · ACs: R16.1 · Design: 5.2
+  - [x] 6.2 `POST /api/auth/register`: `RegisterSchema`, hash the password, 201 / 400 / 409 · ACs: R1.1, R1.2, R1.3 · Design: 5.3 · Guidelines: BE-06, BE-07, BE-10, DB-09
+  - [x] 6.3 `POST /api/auth/login`: `LoginSchema`, 200 `{ token, expires_in, user }` / 401 with one shared message · ACs: R2.1, R2.2 · Design: 5.3 · Guidelines: BE-08, BE-10
+  - [x] 6.4 `backend/tests/test_auth.py`, `test_health.py`: success, duplicate email, missing fields, wrong password, unknown email (same message), no password in any response, 401 on a protected route without a token (R3.4)
 
-- [ ] **7. Users blueprint** (`app/blueprints/users/`)
-  - [ ] 7.1 `GET /api/users/me`: `UserSchema`, no password field · ACs: R15.1 · Design: 5.10 · Guidelines: BE-07
-  - [ ] 7.2 `PATCH /api/users/me`: `UserUpdateSchema` with `unknown = RAISE`, 409 on a taken email · ACs: R15.2, R15.3, R15.4 · Design: 5.10 · Guidelines: BE-06, BE-10
-  - [ ] 7.3 `backend/tests/test_users.py`: 200, `password` key returns 400, unknown key returns 400, taken email returns 409, 401 without token
+- [x] **7. Users blueprint** (`app/blueprints/users/`)
+  - [x] 7.1 `GET /api/users/me`: `UserSchema`, no password field · ACs: R15.1 · Design: 5.10 · Guidelines: BE-07
+  - [x] 7.2 `PATCH /api/users/me`: `UserUpdateSchema` with `unknown = RAISE`, 409 on a taken email · ACs: R15.2, R15.3, R15.4 · Design: 5.10 · Guidelines: BE-06, BE-10
+  - [x] 7.3 `backend/tests/test_users.py`: 200, `password` key returns 400, unknown key returns 400, taken email returns 409, 401 without token
 
 - [ ] **8. Boards blueprint, including members** (`app/blueprints/boards/`)
   - [ ] 8.1 `POST /api/boards`: create the board and add the creator as admin · ACs: R4.1 · Design: 5.4
