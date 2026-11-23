@@ -135,3 +135,19 @@ board = (Board.active()
 ```
 
 **Why:** `Board.active()` filters only the board. `selectinload` loads every child row, including deleted ones. The old example contradicted DB-05 and would have shown deleted columns and cards again on the board (breaking R5.1). The new rule also fixes the sort order of the children, so R5.1 holds without extra sorting in Python.
+
+---
+
+## Round 4: Guideline corrected during backend foundation (2026-11-12)
+
+**Trigger:** While generating `app/errors.py` (task 2), Kiro followed BE-05 literally and named the 400 exception `ValidationError`. In review I saw that the same file also imports `marshmallow.ValidationError` for the schema handler. Following the guideline would have meant two classes with the same name in one module.
+
+### C-09: Exception names in BE-05 (`guidelines/backend.md`, `specs/design.md` section 2)
+
+**Before**
+> **Rule:** Services raise `NotFoundError`, `ForbiddenError`, `ConflictError`, or `ValidationError` (defined in `app/errors.py`).
+
+**After**
+> **Rule:** Services raise `BadRequestError`, `NotFoundError`, `ForbiddenError`, or `ConflictError` (defined in `app/errors.py`). Do not name an app exception `ValidationError`, because it clashes with `marshmallow.ValidationError`, which has its own 400 handler.
+
+**Why:** If a service did `from app.errors import ValidationError` in a file that also used Marshmallow, one import would silently shadow the other. The wrong 400 handler would run, and the per-field `details` from R1.3 would disappear. The guideline now names the class and says why. `errors.py` imports Marshmallow's class as `SchemaValidationError` to make the difference visible.

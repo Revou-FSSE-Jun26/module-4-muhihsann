@@ -41,7 +41,7 @@ RevoTask/
 │   ├── app/
 │   │   ├── __init__.py        create_app() factory (BE-14)
 │   │   ├── extensions.py      db, migrate, jwt
-│   │   ├── errors.py          NotFoundError, ForbiddenError, ConflictError, ValidationError + handlers (BE-05)
+│   │   ├── errors.py          BadRequestError, NotFoundError, ForbiddenError, ConflictError + handlers (BE-05)
 │   │   ├── health.py          GET /api/health
 │   │   ├── utils/
 │   │   │   ├── responses.py   success(), error() (BE-03)
@@ -452,7 +452,7 @@ export async function apiClient<T>(path: string, opts: {
 | frontend | `API_BASE_URL` | `http://localhost:5000` | Server Components |
 | frontend | `E2E_BASE_URL` | `https://revotask.vercel.app` | Playwright |
 
-`config.py` rewrites a `postgres://` URL (Railway's format) to `postgresql://`, which SQLAlchemy requires, and adds `sslmode=require` in production (DB-13).
+`config.py` rewrites a `postgres://` or `postgresql://` URL (Railway's formats) to `postgresql+psycopg://`, which SQLAlchemy needs for the psycopg 3 driver, and adds `sslmode=require` in production (DB-13). psycopg 3 is used because psycopg2 has no wheels for current Python versions.
 
 ---
 

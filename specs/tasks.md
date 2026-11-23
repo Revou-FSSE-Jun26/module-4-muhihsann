@@ -10,26 +10,26 @@ Legend: `[ ]` not started, `[x]` done.
 
 ## Phase A: Backend foundation
 
-- [ ] **1. Flask project skeleton**
+- [x] **1. Flask project skeleton**
   - Files: `backend/app/__init__.py` (`create_app`), `backend/app/extensions.py`, `backend/config.py`, `backend/requirements.txt`, `backend/.env.example`, `backend/Procfile`
   - Register all blueprints under `/api`. Configure CORS from `CORS_ORIGINS`. Set JWT expiry to 24 h. Rewrite `postgres://` to `postgresql://`.
   - Design: 2, 6.7, 8 · Guidelines: BE-12, BE-13, BE-14, DB-13
 
-- [ ] **2. Response envelope and error handling**
+- [x] **2. Response envelope and error handling**
   - Files: `backend/app/utils/responses.py`, `backend/app/errors.py`
   - `success()`, `error()`, typed exceptions, handlers for 400 (Marshmallow), 401 (JWT loaders), 403, 404, 405, 409, 500.
   - ACs: R3.4, R17.1 · Design: 5.1 · Guidelines: BE-03, BE-04, BE-05
 
-- [ ] **3. Models and initial migration**
+- [x] **3. Models and initial migration**
   - Files: `backend/app/models/base.py`, `user.py`, `board.py` (`Board`, `BoardMember`), `column.py` (`BoardColumn`), `card.py`, `comment.py`, `notification.py`, `backend/migrations/`
   - Card: UUID `id`, `created_at`, `updated_at`, `deleted_at`, `order = db.Column(db.Float, nullable=False)`. Run `flask db migrate -m "create initial schema"`, read the file, then `flask db upgrade`.
   - ACs: R5.1, R8.1 · Design: 3 · Guidelines: DB-01, DB-02, DB-03, DB-07, DB-08, DB-09, DB-10
 
-- [ ] **4. Permission helpers and ordering helpers**
+- [x] **4. Permission helpers and ordering helpers**
   - Files: `backend/app/utils/permissions.py` (`require_member`, `require_admin`), `backend/app/utils/ordering.py` (`next_order`, `needs_rebalance`, `rebalance`)
   - ACs: R4.5, R4.6, R6.1, R7.1, R8.7 · Design: 4, 5.11 · Guidelines: BE-09, DB-03, DB-04, DB-05
 
-- [ ] **5. Test harness**
+- [x] **5. Test harness**
   - Files: `backend/tests/conftest.py` (app on SQLite in-memory, `client`, `user`, `auth_headers`, `other_user_headers`, `board`, `column`, `card`, `comment` fixtures)
   - Guidelines: BE-15, DB-13
 
