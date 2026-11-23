@@ -187,10 +187,10 @@ flask db upgrade
 
 **Example:**
 ```python
-rows = (db.session.query(Column.id, Column.name, func.count(Card.id))
-        .outerjoin(Card, and_(Card.column_id == Column.id, Card.deleted_at.is_(None)))
-        .filter(Column.board_id == board_id, Column.deleted_at.is_(None))
-        .group_by(Column.id, Column.name)
+rows = (db.session.query(BoardColumn.id, BoardColumn.name, func.count(Card.id))
+        .outerjoin(Card, and_(Card.column_id == BoardColumn.id, Card.deleted_at.is_(None)))
+        .filter(BoardColumn.board_id == board_id, BoardColumn.deleted_at.is_(None))
+        .group_by(BoardColumn.id, BoardColumn.name)
         .all())
 ```
 
@@ -198,15 +198,20 @@ rows = (db.session.query(Column.id, Column.name, func.count(Card.id))
 
 ## DB-12: Eager-load nested data for the board view
 
-**Rule:** Loading a board with columns and cards uses `selectinload` (or `joinedload`) in one query path. Never trigger lazy loading inside a loop or inside serialization.
+**Rule:** Loading a board with columns and cards uses `selectinload` in one query path. The eager load also applies the DB-05 soft-delete filter to the children with `with_loader_criteria`, and the relationships declare `order_by=<Model>.order`. Never trigger lazy loading inside a loop or inside serialization.
 
-**Rationale:** `GET /api/boards/<id>` returns a nested tree. Lazy loading would issue one query per column and per card.
+**Rationale:** `GET /api/boards/<id>` returns a nested tree. Lazy loading would issue one query per column and per card. A plain `selectinload` ignores `active()`, so without the loader criteria, deleted columns and cards would come back in the board view.
 
 **Example:**
 ```python
 board = (Board.active()
-         .options(selectinload(Board.columns).selectinload(Column.cards))
+         .options(
+             selectinload(Board.columns).selectinload(BoardColumn.cards),
+             with_loader_criteria(BoardColumn, BoardColumn.deleted_at.is_(None)),
+             with_loader_criteria(Card, Card.deleted_at.is_(None)),
+         )
          .filter_by(id=board_id).first())
+# 3 queries total (board, columns, cards), regardless of card count
 ```
 
 ---

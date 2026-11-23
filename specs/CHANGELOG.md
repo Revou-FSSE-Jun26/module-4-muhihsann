@@ -85,3 +85,53 @@ Format: entries are grouped by round, newest round last. Entry IDs (C-01, ...) a
 > *(R6.1)* create the column at the end of the board (`order` = current maximum + 1024, or 1024 for the first column) and return 201. *(R7.1 changed the same way for cards.)*
 
 **Why:** `max(order)` is `NULL` on an empty column. Generated code would either crash on `None + 1024` or quietly use `0`, and `0` breaks the "order is a positive float" rule (DB-08, R8.2).
+
+---
+
+## Round 3: Design review against the database guideline (2026-11-12)
+
+**Trigger:** While Kiro was drafting the data model and board-loading query for `design.md`, I checked its code against the examples in `guidelines/database.md`. The steering file loads these examples into every Python task, so a wrong example gets copied into generated code. Two examples would have produced bugs.
+
+### C-07: Model name `Column` clashes with `db.Column` (`guidelines/database.md` DB-11, DB-12)
+
+**Before**
+```python
+rows = (db.session.query(Column.id, Column.name, func.count(Card.id))
+        .outerjoin(Card, and_(Card.column_id == Column.id, Card.deleted_at.is_(None)))
+        .filter(Column.board_id == board_id, Column.deleted_at.is_(None))
+        .group_by(Column.id, Column.name)
+```
+
+**After**
+```python
+rows = (db.session.query(BoardColumn.id, BoardColumn.name, func.count(Card.id))
+        .outerjoin(Card, and_(Card.column_id == BoardColumn.id, Card.deleted_at.is_(None)))
+        .filter(BoardColumn.board_id == board_id, BoardColumn.deleted_at.is_(None))
+        .group_by(BoardColumn.id, BoardColumn.name)
+```
+
+**Why:** Every model file already uses `db.Column(...)`, and analytics code often imports `sqlalchemy.Column` too. A model class also named `Column` would shadow one of them, and the result is a confusing `TypeError` at import time. `design.md` 3.4 now names the model `BoardColumn` (table `columns`), and the guideline examples match.
+
+### C-08: Eager loading returned soft-deleted rows (`guidelines/database.md` DB-12)
+
+**Before**
+> **Rule:** Loading a board with columns and cards uses `selectinload` (or `joinedload`) in one query path.
+```python
+board = (Board.active()
+         .options(selectinload(Board.columns).selectinload(Column.cards))
+         .filter_by(id=board_id).first())
+```
+
+**After**
+> **Rule:** Loading a board with columns and cards uses `selectinload` in one query path. The eager load also applies the DB-05 soft-delete filter to the children with `with_loader_criteria`, and the relationships declare `order_by=<Model>.order`.
+```python
+board = (Board.active()
+         .options(
+             selectinload(Board.columns).selectinload(BoardColumn.cards),
+             with_loader_criteria(BoardColumn, BoardColumn.deleted_at.is_(None)),
+             with_loader_criteria(Card, Card.deleted_at.is_(None)),
+         )
+         .filter_by(id=board_id).first())
+```
+
+**Why:** `Board.active()` filters only the board. `selectinload` loads every child row, including deleted ones. The old example contradicted DB-05 and would have shown deleted columns and cards again on the board (breaking R5.1). The new rule also fixes the sort order of the children, so R5.1 holds without extra sorting in Python.

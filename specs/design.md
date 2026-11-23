@@ -1,0 +1,602 @@
+# RevoTask: Design
+
+This document describes how RevoTask meets `requirements.md`. Section 9 maps every acceptance criterion to the Flask route or Next.js page that implements it. Guideline IDs (BE-xx, DB-xx, FE-xx) point to the rule in `/guidelines` that a decision follows.
+
+---
+
+## 1. Architecture
+
+```mermaid
+flowchart LR
+    subgraph Vercel
+        SC[Server Components<br/>Dashboard, Board Detail, My Tasks]
+        CC[Client Components<br/>forms, CardDetailModal, KanbanBoard, NotificationBell]
+        MW[middleware.ts<br/>auth redirect]
+    end
+    subgraph Railway
+        API[Flask API<br/>Gunicorn]
+        DB[(PostgreSQL)]
+    end
+    Browser -->|HTTPS| MW --> SC
+    Browser --> CC
+    SC -->|API_BASE_URL + Bearer token from cookie| API
+    CC -->|NEXT_PUBLIC_API_BASE_URL + Bearer token| API
+    API -->|SQLAlchemy, sslmode=require| DB
+```
+
+- The frontend and the API are separate deployments on separate domains. The API allows the Vercel origin through a CORS allow-list (BE-13).
+- The API is stateless. Each request carries `Authorization: Bearer <JWT>` (BE-08).
+- Server Components fetch on the server with the token read from a cookie. Client Components fetch from the browser with the token from `AuthContext` (FE-02, FE-03).
+
+---
+
+## 2. Repository layout
+
+```
+RevoTask/
+├── specs/                     requirements, design, tasks, CHANGELOG, project brief
+├── guidelines/                frontend.md, backend.md, database.md
+├── .kiro/steering/            steering files that load /guidelines into Kiro
+├── backend/                   Flask API (Railway root directory)
+│   ├── app/
+│   │   ├── __init__.py        create_app() factory (BE-14)
+│   │   ├── extensions.py      db, migrate, jwt
+│   │   ├── errors.py          NotFoundError, ForbiddenError, ConflictError, ValidationError + handlers (BE-05)
+│   │   ├── health.py          GET /api/health
+│   │   ├── utils/
+│   │   │   ├── responses.py   success(), error() (BE-03)
+│   │   │   └── permissions.py require_member(), require_admin() (BE-09)
+│   │   ├── models/            base.py, user.py, board.py, column.py, card.py, comment.py, notification.py
+│   │   └── blueprints/
+│   │       ├── auth/          __init__.py, routes.py, service.py, schema.py
+│   │       ├── boards/        (same four files; also holds the member routes)
+│   │       ├── columns/
+│   │       ├── cards/
+│   │       ├── comments/
+│   │       ├── notifications/
+│   │       ├── analytics/
+│   │       └── users/
+│   ├── migrations/            Flask-Migrate (DB-10)
+│   ├── tests/                 conftest.py, test_<blueprint>.py
+│   ├── config.py
+│   ├── requirements.txt
+│   ├── Procfile
+│   └── .env.example
+└── frontend/                  Next.js app (Vercel root directory)
+    ├── app/                   routes (see section 6)
+    ├── components/
+    │   ├── shared/            BaseButton, BaseBadge, BaseModal
+    │   ├── layout/            Header, NotificationBell
+    │   ├── boards/            BoardGrid, CreateBoardForm, KanbanBoard, KanbanColumn, AddColumnForm, AnalyticsPanel, MembersPanel, AddMemberForm, SearchInput
+    │   ├── cards/             CardItem, AddCardForm, CardDetailModal
+    │   └── comments/          CommentList, CommentItem, CommentForm
+    ├── context/AuthContext.tsx
+    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce
+    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, ordering.ts
+    ├── types/                 index.ts (Board, Column, Card, Comment, Notification, User)
+    ├── middleware.ts
+    ├── __tests__/             React Testing Library
+    ├── e2e/                   Playwright specs
+    ├── playwright.config.ts
+    └── .env.example
+```
+
+---
+
+## 3. Data model
+
+### 3.1 Entity relationships
+
+```mermaid
+erDiagram
+    USER ||--o{ BOARD_MEMBER : "belongs to"
+    BOARD ||--o{ BOARD_MEMBER : has
+    BOARD ||--o{ COLUMN : has
+    COLUMN ||--o{ CARD : contains
+    USER ||--o{ CARD : "created_by"
+    USER |o--o{ CARD : "assignee"
+    CARD ||--o{ COMMENT : has
+    USER ||--o{ COMMENT : writes
+    USER ||--o{ NOTIFICATION : receives
+```
+
+### 3.2 Base model (DB-01, DB-02, DB-05)
+
+All models inherit this. It provides the UUID primary key, timestamps, soft delete, and the `active()` query helper.
+
+```python
+# backend/app/models/base.py
+import uuid
+from datetime import datetime, timezone
+from app.extensions import db
+
+def utcnow():
+    return datetime.now(timezone.utc)
+
+class BaseModel(db.Model):
+    __abstract__ = True
+    id = db.Column(db.String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    created_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow)
+    updated_at = db.Column(db.DateTime(timezone=True), nullable=False, default=utcnow, onupdate=utcnow)
+    deleted_at = db.Column(db.DateTime(timezone=True), nullable=True)
+
+    @classmethod
+    def active(cls):
+        return cls.query.filter(cls.deleted_at.is_(None))
+```
+
+UUIDs are stored as `String(36)` so the same type works on SQLite (tests) and PostgreSQL (production) (DB-13).
+
+### 3.3 Card model
+
+```python
+# backend/app/models/card.py
+class Card(BaseModel):
+    __tablename__ = "cards"
+
+    column_id   = db.Column(db.String(36), db.ForeignKey("columns.id"), nullable=False, index=True)
+    title       = db.Column(db.String(200), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    priority    = db.Column(db.String(10), nullable=False, default="medium")
+    assignee_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=True, index=True)
+    created_by  = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False, index=True)
+    completed_at = db.Column(db.DateTime(timezone=True), nullable=True, index=True)
+    order       = db.Column(db.Float, nullable=False)
+
+    column   = db.relationship("BoardColumn", back_populates="cards")
+    assignee = db.relationship("User", foreign_keys=[assignee_id])
+    comments = db.relationship("Comment", back_populates="card", order_by="Comment.created_at")
+
+    __table_args__ = (
+        db.CheckConstraint('"order" > 0', name="ck_cards_order_positive"),
+        db.CheckConstraint("priority IN ('low','medium','high')", name="ck_cards_priority"),
+    )
+```
+
+The card inherits `id` (UUID), `created_at`, `updated_at`, and `deleted_at` from `BaseModel`. The `order` column is `db.Column(db.Float)` (DB-03). SQLAlchemy quotes the reserved word `order` automatically in generated SQL.
+
+### 3.4 All tables
+
+Every table also has `id`, `created_at`, `updated_at`, and `deleted_at` from `BaseModel`.
+
+| Model (table) | Columns | Constraints and indexes |
+|---|---|---|
+| `User` (`users`) | `name` String(100), `email` String(255), `password_hash` String(255) | `email` unique + index. No `password` column (DB-09). |
+| `Board` (`boards`) | `name` String(100), `owner_id` FK users | `owner_id` index. `columns` relationship `order_by=BoardColumn.order`. |
+| `BoardMember` (`board_members`) | `board_id` FK boards, `user_id` FK users, `role` String(10) | Unique (`board_id`, `user_id`). Check `role IN ('admin','member')`. Both FKs indexed. |
+| `BoardColumn` (`columns`) | `board_id` FK boards, `name` String(100), `order` **Float** | Check `"order" > 0`. `board_id` index. `cards` relationship `order_by=Card.order`. |
+| `Card` (`cards`) | see 3.3 | see 3.3 |
+| `Comment` (`comments`) | `card_id` FK cards, `user_id` FK users, `content` Text | Both FKs indexed. |
+| `Notification` (`notifications`) | `user_id` FK users, `type` String(30), `message` String(255), `board_id` FK nullable, `card_id` FK nullable, `is_read` Boolean default false | `user_id` and `is_read` indexed. Check `type IN ('card_assigned','card_commented','board_member_added')`. |
+
+Design notes:
+- The column model is named `BoardColumn`, not `Column`, so it never clashes with `db.Column` or `sqlalchemy.Column` in imports.
+- Card has no `board_id`. The board is reached through `column_id` → `columns.board_id`, so moving a card can never leave the two out of sync.
+- Removing a member soft-deletes the `BoardMember` row. Re-adding the same user restores that row by clearing `deleted_at`, so the unique constraint is never hit.
+- Deletes cascade in the service layer by setting `deleted_at` on children in one transaction (DB-06).
+
+### 3.5 Migrations
+
+One initial migration creates all seven tables: `flask db migrate -m "create initial schema"`. Each later change gets its own reviewed migration (DB-10). Railway runs `flask db upgrade` before Gunicorn starts.
+
+---
+
+## 4. Ordering strategy (FLOAT)
+
+Columns and cards use the same algorithm (DB-03, DB-04).
+
+| Situation | New `order` |
+|---|---|
+| First item in an empty column or board | `1024.0` |
+| Append to the end | `max(order) + 1024` |
+| Drop between `prev` and `next` | `(prev + next) / 2` |
+| Drop at the top, above `next` | `next / 2` |
+| Drop at the bottom, below `prev` | `prev + 1024` |
+
+**Who computes it.** The client computes the target order in `lib/ordering.ts` from the cards it is showing, and sends it to `PATCH /api/cards/<id>/position`. The server validates it (`CardPositionSchema`, positive float) and saves it.
+
+**Rebalancing (R8.7).** After saving, `card_service.move_card` checks the card's neighbours in the target column. If any neighbour's order is within `1e-6` of the new order, it renumbers all active cards in that column to `1024, 2048, ...` in the same transaction. The response then lists the new orders so the client can update its state.
+
+```json
+PATCH /api/cards/<id>/position  ->  200
+{ "data": { "card": { ...Card }, "rebalanced": [ { "id": "...", "order": 1024.0 }, ... ] } }
+```
+
+`rebalanced` is an empty list when no renumbering happened.
+
+**Column reorder (R6.4).** The column menu has "Move left" and "Move right". The client computes the new order with the same table and sends `PATCH /api/boards/<id>/columns/reorder` with `{ "columns": [ { "id", "order" } ] }`. The route accepts more than one pair so that a client-side rebalance can be saved in one request.
+
+---
+
+## 5. API design
+
+### 5.1 Conventions
+
+- Base path `/api`. JSON in and out.
+- Success: `{ "data": ... }`. Failure: `{ "error": "message" }`, plus `"details": { field: [messages] }` for validation errors (BE-03).
+- Delete routes return `200 { "data": { "id": "...", "deleted": true } }`.
+- Status codes follow BE-04: 200, 201, 400, 401, 403, 404, 409. Unexpected errors return `500 { "error": "Internal server error" }` without a stack trace.
+- JWT errors (missing, invalid, expired token) are mapped to `401 { "error": ... }` through Flask-JWT-Extended's `unauthorized_loader`, `invalid_token_loader`, and `expired_token_loader`.
+- **Auth column:** `public` = no token. `member` = token and board membership. `admin` = token and admin role on the board. `owner` = token and the row belongs to the user. `user` = any valid token.
+
+### 5.2 Health
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/health` | public | none | 200 `{ "status": "ok" }` | none |
+
+### 5.3 Auth blueprint (`app/blueprints/auth/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/auth/register` | public | `{ name, email, password }` (`RegisterSchema`: name 1–100, email, password ≥ 8) | 201 `User` | 400 invalid, 409 email taken |
+| POST | `/api/auth/login` | public | `{ email, password }` (`LoginSchema`) | 200 `{ token, expires_in: 86400, user: User }` | 400 invalid, 401 bad credentials |
+
+`User` output (`UserSchema`, BE-07): `{ id, name, email, created_at }`. It never includes a password field.
+
+### 5.4 Boards blueprint (`app/blueprints/boards/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/boards` | user | `{ name }` | 201 `Board` (creator added as admin) | 400 |
+| GET | `/api/boards` | user | none | 200 `[Board]` with `my_role`, `member_count` | none |
+| GET | `/api/boards/<id>` | member | none | 200 `BoardDetail` | 403, 404 |
+| PATCH | `/api/boards/<id>` | admin | `{ name }` | 200 `Board` | 400, 403, 404 |
+| DELETE | `/api/boards/<id>` | admin | none | 200 deleted (columns and cards soft-deleted too) | 403, 404 |
+| GET | `/api/boards/<id>/members` | member | none | 200 `[{ user_id, name, email, role }]` | 403, 404 |
+| POST | `/api/boards/<id>/members` | admin | `{ email, role? }` (default `member`) | 201 member | 400, 403, 404 unknown email, 409 already member |
+| PATCH | `/api/boards/<id>/members/<user_id>` | admin | `{ role }` | 200 member | 400 last admin, 403, 404 |
+| DELETE | `/api/boards/<id>/members/<user_id>` | admin | none | 200 deleted | 400 last admin, 403, 404 |
+
+`BoardDetail`: `{ id, name, my_role, columns: [ { id, name, order, cards: [Card] } ] }`. Columns and cards are sorted by `order` and loaded in 3 queries (DB-12).
+
+### 5.5 Columns blueprint (`app/blueprints/columns/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| POST | `/api/boards/<id>/columns` | member | `{ name }` | 201 `Column` (appended, section 4) | 400, 403, 404 |
+| PATCH | `/api/columns/<id>` | member | `{ name }` | 200 `Column` | 400, 403, 404 |
+| DELETE | `/api/columns/<id>` | member | none | 200 deleted (cards soft-deleted too) | 403, 404 |
+| PATCH | `/api/boards/<id>/columns/reorder` | member | `{ columns: [ { id: UUID, order: float > 0 } ] }` (`ColumnReorderSchema`) | 200 `[Column]` sorted by order | 400 bad order or column not on board, 403, 404 |
+
+### 5.6 Cards blueprint (`app/blueprints/cards/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/cards?assignee=me` | user | query `assignee=me` (`CardListQuerySchema`) | 200 `[Card + board_id, board_name, column_name]` | 400 missing or other value |
+| POST | `/api/columns/<id>/cards` | member | `{ title, description?, priority?, assignee_id? }` (`CardCreateSchema`) | 201 `Card` | 400 (incl. assignee not a member), 403, 404 |
+| PATCH | `/api/cards/<id>` | member | any of `{ title, description, priority, assignee_id, is_completed }` (`CardUpdateSchema`) | 200 `Card` | 400, 403, 404 |
+| DELETE | `/api/cards/<id>` | member | none | 200 deleted | 403, 404 |
+| PATCH | `/api/cards/<id>/position` | member | `{ column_id: UUID, order: float > 0 }` (`CardPositionSchema`) | 200 `{ card, rebalanced }` | 400 schema or other board, 403, 404 |
+
+`Card` output: `{ id, column_id, title, description, priority, assignee: { id, name } | null, created_by, completed_at, order, created_at, updated_at }`.
+
+```python
+# backend/app/blueprints/cards/schema.py
+class CardPositionSchema(Schema):
+    class Meta:
+        unknown = RAISE
+    column_id = fields.UUID(required=True)
+    order = fields.Float(required=True, allow_nan=False,
+                         validate=validate.Range(min=0, min_inclusive=False))
+```
+
+Side effects: setting a new `assignee_id` creates a `card_assigned` notification for that user, unless they assigned themselves (BE-11). `is_completed: true` sets `completed_at = now`, and `false` clears it.
+
+### 5.7 Comments blueprint (`app/blueprints/comments/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/cards/<id>/comments` | member | none | 200 `[Comment]` oldest first | 401, 403, 404 |
+| POST | `/api/cards/<id>/comments` | member | `{ content }` (`CommentCreateSchema`, trimmed, 1–2000 chars) | 201 `Comment` | 400 missing/blank, 401, 403, 404 |
+| PATCH | `/api/comments/<id>` | owner | `{ content }` | 200 `Comment` | 400, 401, 403 not author, 404 |
+| DELETE | `/api/comments/<id>` | owner | none | 200 deleted | 401, 403 not author, 404 |
+
+`Comment` output: `{ id, card_id, content, author: { id, name }, created_at, updated_at }`.
+
+Side effect: a new comment creates a `card_commented` notification for the card's creator and assignee, skipping the comment author and skipping duplicates.
+
+### 5.8 Notifications blueprint (`app/blueprints/notifications/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/notifications` | user | query `page` (≥1, default 1), `per_page` (1–100, default 20) (`NotificationQuerySchema`) | 200 `{ items, page, per_page, total, unread_count }` newest first | 400 |
+| PATCH | `/api/notifications/<id>/read` | owner | none | 200 `Notification` | 403 not owner, 404 |
+
+`Notification` output: `{ id, type, message, board_id, card_id, is_read, created_at }`.
+
+### 5.9 Analytics blueprint (`app/blueprints/analytics/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/boards/<id>/analytics` | admin | none | 200 `Analytics` | 403, 404 |
+
+```json
+{
+  "data": {
+    "cards_per_column": [ { "column_id": "...", "column_name": "To Do", "card_count": 3 } ],
+    "completed_this_week": 2,
+    "week_start": "2026-11-09T00:00:00Z",
+    "member_activity": [
+      { "user_id": "...", "name": "Ihsan", "cards_created": 4, "cards_assigned": 2, "comments": 5 }
+    ]
+  }
+}
+```
+
+All three values come from SQL with joins and `group_by` in `analytics/service.py` (DB-11):
+
+| Value | Query shape |
+|---|---|
+| `cards_per_column` | `BoardColumn` **outer join** `Card` (active) → `group_by(BoardColumn.id)` → `count(Card.id)`, so empty columns return 0 |
+| `completed_this_week` | `Card` **join** `BoardColumn` → filter board, active, `completed_at >= week_start` → `count` |
+| `member_activity` | `BoardMember` **join** `User`, **outer join** three subqueries (cards created, cards assigned, comments), each grouped by user id and joined through `Card` → `BoardColumn` to scope it to the board |
+
+`week_start` is Monday 00:00 UTC of the current ISO week.
+
+### 5.10 Users blueprint (`app/blueprints/users/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/users/me` | user | none | 200 `User` (no password field) | 401 |
+| PATCH | `/api/users/me` | user | `{ name?, email? }` (`UserUpdateSchema`, `unknown = RAISE`) | 200 `User` | 400 (incl. any `password` key), 409 email taken |
+
+### 5.11 Authorization flow (BE-09)
+
+`app/utils/permissions.py` loads the target row, walks up to its board, and checks membership:
+
+```
+card id -> Card.active() -> BoardColumn.active() -> Board.active() -> BoardMember(board, user)
+            404 if missing                                            403 if not a member
+                                                                      403 if admin required and role != admin
+```
+
+Order of checks: 401 (token) → 404 (row missing or deleted) → 403 (membership, role, or ownership) → 400 (body). The body is validated after the permission check, so a user who is not a member learns nothing about field rules on that board.
+
+---
+
+## 6. Frontend design
+
+### 6.1 Pages
+
+| Route | File | Type | Data | Main components |
+|---|---|---|---|---|
+| `/register` | `app/register/page.tsx` | Client | `POST /api/auth/register` | `RegisterForm`, `BaseButton` |
+| `/login` | `app/login/page.tsx` | Client | `POST /api/auth/login` | `LoginForm`, `BaseButton` |
+| `/` | `app/page.tsx` | **Server** | `GET /api/boards` | `BoardGrid`, `CreateBoardForm` in `BaseModal` |
+| `/boards/[id]` | `app/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>` | `KanbanBoard` (client), `SearchInput`, `AddColumnForm`, `AnalyticsPanel` (admin only), `MembersPanel` |
+| (modal on `/boards/[id]`) | `components/cards/CardDetailModal.tsx` | Client | `GET/POST /api/cards/<id>/comments`, `PATCH/DELETE /api/comments/<id>`, `PATCH /api/cards/<id>` | `BaseModal` → card fields + `CommentList` + `CommentForm` |
+| `/my-tasks` | `app/my-tasks/page.tsx` | **Server** | `GET /api/cards?assignee=me` | grouped list, `BaseBadge`, `BaseButton` |
+| `/profile` | `app/profile/page.tsx` | Client | `PATCH /api/users/me` | `ProfileForm` pre-filled from `AuthContext`, `BaseButton` |
+
+`app/layout.tsx` wraps every page in `AuthProvider` and `<Toaster />`, and renders `Header` (logo, My Tasks and Profile links, `NotificationBell`, Logout) on authenticated pages.
+
+Server Component pages pass their data to a Client Component as initial props. After a mutation, the client updates its own state, and Dashboard calls `router.refresh()` to re-run the server fetch.
+
+### 6.2 Authentication and session (FE-08)
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant L as /login (client)
+    participant A as AuthContext
+    participant API as Flask
+    U->>L: email + password
+    L->>API: POST /api/auth/login
+    API-->>L: { data: { token, expires_in, user } }
+    L->>A: login(token, user)
+    A->>A: state + cookie "revotask_token" (max-age = expires_in, SameSite=Lax, Secure) + localStorage user
+    L->>U: router.replace("/")
+```
+
+- **Storage.** The token is kept in `AuthContext` state and mirrored to a `revotask_token` cookie so that `middleware.ts` and Server Components can read it. The user object goes to `localStorage` so a reload restores it without an extra request (R3.5).
+- **Trade-off.** The cookie is set by client JS, so it cannot be `httpOnly`, and an XSS bug could read it. I accept this for this version because the token expires in 24 hours, React escapes output by default, and the app renders no user HTML. An `httpOnly` cookie set by a Next.js route handler is the upgrade path.
+- **Redirects.** `middleware.ts` matches `/`, `/boards/:path*`, `/my-tasks`, and `/profile`. With no cookie it redirects to `/login`. `/login` and `/register` redirect to `/` when a cookie exists.
+- **Server-side 401.** If a Server Component fetch throws `ApiError` 401 (for example an expired token), the page calls `redirect("/login")`.
+- **Client-side 401.** `useErrorHandler` calls `logout()` and then redirects to `/login` (R3.3).
+- **Logout.** `logout()` clears state, the cookie, and `localStorage`, then calls `router.replace("/login")`.
+
+### 6.3 API client (`lib/apiClient.ts`, FE-03)
+
+```ts
+export async function apiClient<T>(path: string, opts: {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  body?: unknown;
+  token?: string | null;   // passed explicitly by Server Components
+} = {}): Promise<T>
+```
+
+1. Base URL: `typeof window === "undefined" ? process.env.API_BASE_URL : process.env.NEXT_PUBLIC_API_BASE_URL`.
+2. Token: `opts.token`, or in the browser the token from the `revotask_token` cookie. Sent as `Authorization: Bearer <token>`.
+3. On a 2xx response it returns `json.data`, typed as `T`.
+4. On a non-2xx response it throws `new ApiError(status, json.error ?? "Request failed")` (`lib/errors.ts`). Network failures throw `ApiError(0, "Network error")`.
+5. Server-side calls use `cache: "no-store"` so boards are never served stale.
+
+### 6.4 Hooks
+
+| Hook | Responsibility | Key behaviour |
+|---|---|---|
+| `useDragAndDrop(initialColumns)` | Card drag between columns (FE-09) | Native `draggable`, `onDragStart` stores card id in `dataTransfer`, `onDragOver` computes the drop index from the pointer Y against card midpoints, `onDrop` takes a snapshot → updates state → `PATCH /position` → applies `rebalanced` on success, or restores the snapshot and calls `handleError` on failure. Returns `{ columns, setColumns, dragHandlers, dropHandlers, draggingId }`. |
+| `useNotifications()` | Polling (FE-10) | Fetches on mount, then `setInterval(load, 30_000)`, cleared on unmount or logout. Exposes `{ items, unreadCount, markRead }`. `markRead` lowers the count optimistically. |
+| `useErrorHandler()` | Error to toast (FE-04) | 400 → server message; 401 → "Your session expired. Please log in again." + logout; 403 → "You don't have permission to do that."; 404 → "Not found."; 409 → server message; 0 → "Can't reach the server."; ≥500 → "Something went wrong. Please try again." |
+| `useDebounce(value, 300)` | Search (FE-11) | Returns the value 300 ms after it stops changing. |
+
+`lib/toast.ts` exports `showSuccess`, `showError`, and `showLoading`, which wrap `toast.success`, `toast.error`, and `toast.loading` from react-hot-toast.
+
+### 6.5 Shared components (FE-05, FE-06)
+
+| Component | Props | Notes |
+|---|---|---|
+| `BaseButton` | `variant: "primary" \| "secondary" \| "destructive"`, `size?: "sm" \| "md"`, `loading?`, plus native button props | Shows a spinner and sets `disabled` while `loading`. Visible focus ring. |
+| `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "yellow" \| "red"`, `children` | Always renders text. Priority mapping: low → green, medium → yellow, high → red. |
+| `BaseModal` | `open`, `onClose`, `title`, `children` | Portal, overlay click closes, Escape closes, focus trap, focus returns to the trigger, `role="dialog"`, `aria-modal`, `aria-labelledby`. Full screen below `sm`, centered card above. |
+
+### 6.6 Board Detail UI
+
+- **Layout:** header row (board name, `SearchInput`, Add column, Members, Analytics for admins) above a horizontal scroller `flex gap-4 overflow-x-auto` holding `w-72 shrink-0` columns (FE-12). On mobile the header wraps and the columns scroll sideways.
+- **Search (R14):** `SearchInput` holds the raw text. `KanbanBoard` filters each column's cards with `useDebounce(query, 300)` using a case-insensitive `title.includes`. If nothing matches, it shows "No cards match". Drag is turned off while a filter is active, because the drop position would be computed from a partial list.
+- **Card click** opens `CardDetailModal`. **Keyboard path (FE-13):** the modal has a "Move to column" `<select>` that calls the same position endpoint, appending the card to the chosen column.
+- **Comment editing (R9.9):** `CommentItem` shows Edit and Delete only when `comment.author.id === user.id`. Edit swaps the text for a textarea with Save and Cancel buttons.
+
+### 6.7 Environment variables
+
+| Project | Variable | Example | Used by |
+|---|---|---|---|
+| backend | `FLASK_APP` | `app:create_app` | Flask CLI |
+| backend | `FLASK_ENV` | `development` | config selection |
+| backend | `DATABASE_URL` | `postgresql://user:pass@host:5432/revotask` | SQLAlchemy |
+| backend | `SECRET_KEY` | `change-me` | Flask |
+| backend | `JWT_SECRET_KEY` | `change-me-too` | Flask-JWT-Extended |
+| backend | `CORS_ORIGINS` | `http://localhost:3000,https://revotask.vercel.app` | Flask-CORS |
+| frontend | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:5000` | Client Components |
+| frontend | `API_BASE_URL` | `http://localhost:5000` | Server Components |
+| frontend | `E2E_BASE_URL` | `https://revotask.vercel.app` | Playwright |
+
+`config.py` rewrites a `postgres://` URL (Railway's format) to `postgresql://`, which SQLAlchemy requires, and adds `sslmode=require` in production (DB-13).
+
+---
+
+## 7. Testing design
+
+| Layer | Tool | Location | What it covers |
+|---|---|---|---|
+| API unit + integration | pytest, Flask test client, SQLite in-memory | `backend/tests/` | Every route's success path and each documented error status (BE-15). `test_comments.py` includes 201, 400 missing content, 401 no token, and 403 not author. `test_boards.py` asserts `GET /api/boards/<id>` runs a fixed number of queries (NFR-2). |
+| Component | Jest + React Testing Library | `frontend/__tests__/` | `BaseButton` variants, `BaseModal` Escape and focus, Register/Login validation, `NotificationBell` count, `useDragAndDrop` revert on error (FE-16) |
+| End to end | Playwright | `frontend/e2e/` | Runs against the live Vercel URL (`E2E_BASE_URL`) |
+
+**Playwright suites.** No `waitForTimeout` is allowed. All waits are web-first assertions (FE-14).
+
+`e2e/auth.spec.ts`
+1. A valid login redirects to `/`.
+2. Invalid credentials show an error and the page stays on `/login`.
+3. An unauthenticated visit to `/` redirects to `/login`.
+4. After logout, visiting `/` redirects to `/login`.
+
+`e2e/kanban.spec.ts` (one serial journey with a fresh user created through the API)
+1. Log in.
+2. Create a board.
+3. Add the columns "To Do" and "Done".
+4. Create a card in "To Do".
+5. Drag the card to "Done".
+6. Reload the page, and the card is still in "Done".
+7. Open the card and add a comment.
+8. Edit the comment, and the new text is shown.
+
+`e2e/features.spec.ts`
+- Search shows only the matching card, and shows "No cards match" for a miss.
+- After a second user adds this user to a board (set up through the API), the bell shows an unread count.
+- Mobile project (iPhone 13 viewport): the board page scrolls horizontally, and the header has no overflow.
+
+---
+
+## 8. Deployment design
+
+| Service | Platform | Root | Build | Start |
+|---|---|---|---|---|
+| API | Railway | `backend/` | `pip install -r requirements.txt` | `flask db upgrade && gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 2` |
+| Database | Railway PostgreSQL | none | none | `DATABASE_URL` injected into the API service |
+| Web | Vercel | `frontend/` | `next build` | managed |
+
+Deploy order: database → API (set `CORS_ORIGINS` to the Vercel URL after it exists) → web (set both API URLs to the Railway URL). Smoke check: `GET /api/health`, then register and log in from Postman.
+
+---
+
+## 9. Traceability: acceptance criteria → implementation
+
+Every acceptance criterion in `requirements.md` is listed. Task IDs are assigned in `tasks.md`.
+
+| AC | Flask route | Next.js page / component | Design ref |
+|---|---|---|---|
+| R1.1 | `POST /api/auth/register` | none | 5.3, DB-09 |
+| R1.2 | `POST /api/auth/register` | none | 5.3 |
+| R1.3 | `POST /api/auth/register` | none | 5.1, 5.3 |
+| R1.4 | none | `/register` | 6.1, FE-07 |
+| R1.5 | `POST /api/auth/register` | `/register` | 6.1 |
+| R2.1 | `POST /api/auth/login` | none | 5.3, BE-08 |
+| R2.2 | `POST /api/auth/login` | none | 5.3, BE-10 |
+| R2.3 | `POST /api/auth/login` | `/login`, `AuthContext` | 6.2 |
+| R2.4 | `POST /api/auth/login` | `/login` | 6.2 |
+| R3.1 | none | `middleware.ts` → `/login` | 6.2 |
+| R3.2 | none | `Header` Logout → `/login` | 6.2 |
+| R3.3 | any route returning 401 | `useErrorHandler` | 6.2, 6.4 |
+| R3.4 | all non-public routes | none | 5.1 |
+| R3.5 | none | `AuthContext` (cookie + localStorage) | 6.2 |
+| R4.1 | `POST /api/boards` | `/` `CreateBoardForm` | 5.4 |
+| R4.2 | `GET /api/boards` | `/` | 5.4 |
+| R4.3 | `PATCH /api/boards/<id>` | `/boards/[id]` header | 5.4 |
+| R4.4 | `DELETE /api/boards/<id>` | `/boards/[id]` header | 5.4, DB-06 |
+| R4.5 | `PATCH`, `DELETE /api/boards/<id>` | none | 5.4, 5.11 |
+| R4.6 | `GET /api/boards/<id>` | none | 5.11 |
+| R4.7 | `GET /api/boards` | `/` (Server Component) | 6.1 |
+| R5.1 | `GET /api/boards/<id>` | none | 5.4, DB-12 |
+| R5.2 | `GET /api/boards/<id>` | `/boards/[id]` (Server Component) | 6.1 |
+| R5.3 | none | `/boards/[id]` `KanbanBoard` | 6.6, FE-12 |
+| R6.1 | `POST /api/boards/<id>/columns` | `/boards/[id]` `AddColumnForm` | 5.5, 4 |
+| R6.2 | `PATCH /api/columns/<id>` | `KanbanColumn` header | 5.5 |
+| R6.3 | `DELETE /api/columns/<id>` | `KanbanColumn` menu | 5.5, DB-06 |
+| R6.4 | `PATCH /api/boards/<id>/columns/reorder` | `KanbanColumn` Move left/right | 5.5, 4 |
+| R6.5 | `PATCH /api/boards/<id>/columns/reorder` | none | 5.5 |
+| R6.6 | `POST /api/boards/<id>/columns` | `/boards/[id]` | 6.1 |
+| R7.1 | `POST /api/columns/<id>/cards` | `AddCardForm` | 5.6, 4 |
+| R7.2 | `PATCH /api/cards/<id>` | `CardDetailModal` | 5.6 |
+| R7.3 | `PATCH /api/cards/<id>` | `CardDetailModal` complete toggle | 5.6 |
+| R7.4 | `POST /api/columns/<id>/cards`, `PATCH /api/cards/<id>` | none | 5.6 |
+| R7.5 | `DELETE /api/cards/<id>` | `CardDetailModal` | 5.6 |
+| R7.6 | none | `CardItem` + `BaseBadge` | 6.5 |
+| R8.1 | `PATCH /api/cards/<id>/position` | none | 5.6 |
+| R8.2 | `PATCH /api/cards/<id>/position` (`CardPositionSchema`) | none | 5.6 |
+| R8.3 | `PATCH /api/cards/<id>/position` | none | 5.6 |
+| R8.4 | `PATCH /api/cards/<id>/position` | `/boards/[id]` `useDragAndDrop`, `lib/ordering.ts` | 4, 6.4 |
+| R8.5 | none | `useDragAndDrop` | 6.4, FE-09 |
+| R8.6 | `GET /api/boards/<id>` | `/boards/[id]` | 4, 5.4 |
+| R8.7 | `PATCH /api/cards/<id>/position` | `useDragAndDrop` applies `rebalanced` | 4, DB-04 |
+| R9.1 | `POST /api/cards/<id>/comments` | `CommentForm` | 5.7 |
+| R9.2 | `POST /api/cards/<id>/comments` | none | 5.7 |
+| R9.3 | all comment routes | none | 5.1, 5.7 |
+| R9.4 | `GET /api/cards/<id>/comments` | `CommentList` | 5.7 |
+| R9.5 | `PATCH /api/comments/<id>` | `CommentItem` | 5.7 |
+| R9.6 | `DELETE /api/comments/<id>` | `CommentItem` | 5.7 |
+| R9.7 | `PATCH`, `DELETE /api/comments/<id>` | none | 5.7, 5.11 |
+| R9.8 | `POST /api/cards/<id>/comments` | `CardDetailModal` → `BaseModal` + `CommentList` | 6.1 |
+| R9.9 | `PATCH /api/comments/<id>` | `CommentItem` | 6.6 |
+| R10.1 | `PATCH /api/cards/<id>`, `POST /api/columns/<id>/cards`, `POST /api/cards/<id>/comments`, `POST /api/boards/<id>/members` | none | 5.6, 5.7, BE-11 |
+| R10.2 | `GET /api/notifications` | none | 5.8 |
+| R10.3 | `GET /api/notifications` | none | 5.8 |
+| R10.4 | `PATCH /api/notifications/<id>/read` | none | 5.8 |
+| R10.5 | `GET /api/notifications` | `useNotifications` | 6.4 |
+| R10.6 | `GET /api/notifications` | `NotificationBell` in `Header` | 6.1 |
+| R10.7 | `PATCH /api/notifications/<id>/read` | `NotificationBell` dropdown | 6.4 |
+| R11.1 | `GET /api/boards/<id>/analytics` | none | 5.9 |
+| R11.2 | `GET /api/boards/<id>/analytics` | none | 5.9 |
+| R11.3 | `GET /api/boards/<id>/analytics` | none | 5.9 |
+| R11.4 | `GET /api/boards/<id>/analytics` (`analytics/service.py`) | none | 5.9, DB-11 |
+| R11.5 | `GET /api/boards/<id>/analytics` | none | 5.9, 5.11 |
+| R11.6 | `GET /api/boards/<id>/analytics` | `/boards/[id]` `AnalyticsPanel` | 6.1 |
+| R12.1 | `GET /api/boards/<id>/members` | `MembersPanel` | 5.4 |
+| R12.2 | `POST /api/boards/<id>/members` | `AddMemberForm` in `BaseModal` | 5.4 |
+| R12.3 | `POST /api/boards/<id>/members` | none | 5.4 |
+| R12.4 | `PATCH /api/boards/<id>/members/<user_id>` | `MembersPanel` role select | 5.4 |
+| R12.5 | `DELETE /api/boards/<id>/members/<user_id>` | `MembersPanel` | 5.4 |
+| R12.6 | `PATCH`, `DELETE /api/boards/<id>/members/<user_id>` | none | 5.4 |
+| R12.7 | `POST`, `PATCH`, `DELETE` member routes | none | 5.4, 5.11 |
+| R13.1 | `GET /api/cards?assignee=me` | none | 5.6 |
+| R13.2 | `GET /api/cards?assignee=me` | none | 5.6 |
+| R13.3 | `GET /api/cards?assignee=me` | `/my-tasks` (Server Component) | 6.1 |
+| R13.4 | none | `/my-tasks` empty state | 6.1 |
+| R14.1 | none | `/boards/[id]` `SearchInput` + `useDebounce` | 6.6, FE-11 |
+| R14.2 | none | `/boards/[id]` `KanbanBoard` | 6.6 |
+| R14.3 | none | `/boards/[id]` `KanbanBoard` | 6.6 |
+| R15.1 | `GET /api/users/me` | none | 5.10, BE-07 |
+| R15.2 | `PATCH /api/users/me` | `/profile` | 5.10 |
+| R15.3 | `PATCH /api/users/me` | none | 5.10, BE-10 |
+| R15.4 | `PATCH /api/users/me` | none | 5.10 |
+| R15.5 | `PATCH /api/users/me` | `/profile` + `AuthContext` | 6.1 |
+| R16.1 | `GET /api/health` | none | 5.2 |
+| R17.1 | all routes | none | 5.1, BE-03 |
+| R17.2 | none | `lib/apiClient.ts`, `lib/errors.ts` | 6.3 |
+| R17.3 | none | `useErrorHandler`, `lib/toast.ts` | 6.4 |
+| R17.4 | none | all forms via `lib/toast.ts` | 6.4 |
+| R18.1 | none | `components/shared/BaseButton`, used on `/my-tasks`, `/profile`, and all pages | 6.5 |
+| R18.2 | none | `components/shared/BaseBadge` | 6.5 |
+| R18.3 | none | `components/shared/BaseModal` wrapping all forms | 6.5 |
+| R18.4 | none | `BaseModal` | 6.5, FE-13 |
