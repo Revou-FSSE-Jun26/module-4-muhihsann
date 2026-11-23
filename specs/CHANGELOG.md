@@ -1,0 +1,87 @@
+# RevoTask: Spec and Guideline CHANGELOG
+
+This file records every refinement round on AI-generated specs and guidelines. Each entry shows what the AI produced (**Before**), what I changed it to (**After**), the prompt or review that triggered the change, and why it matters.
+
+Format: entries are grouped by round, newest round last. Entry IDs (C-01, ...) are referenced from commit messages.
+
+---
+
+## Round 1: Guidelines own the reasoning (2026-11-12)
+
+**Trigger prompt:** "Make sure all the wording shows it isn't based on what was required, and reads like I am steering the whole project."
+
+**Review finding:** The first draft of the guidelines justified several rules by pointing to the assignment ("the rubric checks", "the assignment requires"). A guideline like that tells the AI *what is graded*, not *why the rule is right for RevoTask*. That makes it a weak steering input, because the AI cannot apply the reasoning to cases the rule does not mention.
+
+### C-01: FE-05 rationale (`guidelines/frontend.md`)
+
+**Before**
+> Consistent look, one place for focus and disabled styles, and the rubric checks that My Tasks and Profile use `BaseButton`.
+
+**After**
+> Consistent look, one place for focus and disabled styles, and I want every page, including My Tasks and Profile, to look and behave the same.
+
+**Why:** The rule now states the product reason (consistency), so it also applies to pages the rule does not name.
+
+### C-02: FE-08, FE-14, DB-01, DB-11, BE-10 rationales (same pattern, 5 rules)
+
+**Before** (examples)
+> The E2E suite covers unauthenticated redirect and post-logout redirect. *(FE-08)*
+> `waitForTimeout` is banned by the project rules. *(FE-14)*
+> The assignment also requires analytics to be computed with joins. *(DB-11)*
+
+**After**
+> A signed-out user must never see another user's data, and I want the redirect behaviour to be the same on every protected page so it can be tested once and trusted. *(FE-08)*
+> I do not allow `waitForTimeout` anywhere in this project, because it hides timing bugs instead of fixing them. *(FE-14)*
+> I want the database to do the counting, so the service layer stays small and fast. *(DB-11)*
+
+**Why:** Every rationale now explains a technical or product reason. I checked for any remaining references to the assignment with a search for `rubric|assignment|required by|project rules`, which found 0 matches after the change (8 before).
+
+---
+
+## Round 2: Requirements cross-checked against guidelines (2026-11-12)
+
+**Trigger:** After Kiro generated `requirements.md`, I reviewed it against the three guideline files. I searched each guideline for the rules the new requirements depend on. Four contradictions came up. Each would have made the AI generate code that satisfied one document and broke the other.
+
+### C-03: Who can see analytics and rename/delete a board (`guidelines/backend.md` BE-09)
+
+**Before**
+> Boards, columns, cards, and analytics require the user to be a board member. Admin-only actions (managing members) require the `admin` role on that board.
+
+**After**
+> Reading a board, and managing its columns, cards, and comments, require the user to be a board member. Renaming or deleting a board, managing members, and viewing analytics require the `admin` role on that board.
+
+**Why:** Requirements R4.5 and R11.5 make board rename/delete and analytics admin-only, matching the Board administrator role in the brief. The old guideline would have let any member see analytics.
+
+### C-04: Unread count in the notifications response (`guidelines/backend.md` BE-11)
+
+**Before**
+> returns `{"data": {"items": [...], "page": n, "per_page": n, "total": n}}`.
+
+**After**
+> returns `{"data": {"items": [...], "page": n, "per_page": n, "total": n, "unread_count": n}}`. `unread_count` covers all of the user's unread notifications, not just the current page.
+
+**Why:** R10.6 needs the bell to show the total unread count. Without this field the frontend would only count unread items on page 1, and the badge would be wrong for users with more than 20 notifications.
+
+### C-05: Add-member form inside `BaseModal` (`guidelines/frontend.md` FE-06)
+
+**Before**
+> Create-board, add-column, add-card, and `CardDetailModal` render inside `BaseModal`.
+
+**After**
+> Create-board, add-column, add-card, add-member, and `CardDetailModal` render inside `BaseModal`.
+
+**Why:** R12 adds member management, and R18.3 says every form uses `BaseModal`. The guideline listed forms explicitly, so the AI would have treated the add-member form as an exception.
+
+### C-06: Order value for the first row (`guidelines/database.md` DB-03, `specs/requirements.md` R6.1, R7.1)
+
+**Before**
+> New rows are appended at `max(order) + 1024`.
+>
+> *(R6.1)* create the column at the end of the board (`order` = current maximum + 1024) and return 201.
+
+**After**
+> New rows are appended at `max(order) + 1024`, and the first row in an empty column or board gets `1024`.
+>
+> *(R6.1)* create the column at the end of the board (`order` = current maximum + 1024, or 1024 for the first column) and return 201. *(R7.1 changed the same way for cards.)*
+
+**Why:** `max(order)` is `NULL` on an empty column. Generated code would either crash on `None + 1024` or quietly use `0`, and `0` breaks the "order is a positive float" rule (DB-08, R8.2).

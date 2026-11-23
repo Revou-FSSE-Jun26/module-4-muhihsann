@@ -84,7 +84,7 @@ catch (e) { handleError(e); }
 
 **Rule:** `components/shared/` provides `BaseButton` (variants `primary`, `secondary`, `destructive`), `BaseBadge` (color variants), and `BaseModal`. Pages and features use them for all buttons, badges, and modal shells. Do not write raw `<button className="...">` in pages.
 
-**Rationale:** Consistent look, one place for focus and disabled styles, and the rubric checks that My Tasks and Profile use `BaseButton`.
+**Rationale:** Consistent look, one place for focus and disabled styles, and I want every page, including My Tasks and Profile, to look and behave the same.
 
 **Example:**
 ```tsx
@@ -95,7 +95,7 @@ catch (e) { handleError(e); }
 
 ## FE-06: Every modal and form is wrapped in `BaseModal`
 
-**Rule:** Create-board, add-column, add-card, and `CardDetailModal` render inside `BaseModal`. `BaseModal` handles overlay, Escape to close, focus trap, `role="dialog"`, `aria-modal="true"`, and a labelled title. `CardDetailModal` composes `CommentList` inside `BaseModal`.
+**Rule:** Create-board, add-column, add-card, add-member, and `CardDetailModal` render inside `BaseModal`. `BaseModal` handles overlay, Escape to close, focus trap, `role="dialog"`, `aria-modal="true"`, and a labelled title. `CardDetailModal` composes `CommentList` inside `BaseModal`.
 
 **Rationale:** Accessibility behaviour is written once and cannot be forgotten in a new form.
 
@@ -128,7 +128,7 @@ catch (e) { handleError(e); }
 
 **Rule:** `AuthContext` stores the JWT and current user, persists the token (so reload keeps the session and Server Components can read it from a cookie), and exposes `login`, `logout`. Unauthenticated users on protected pages (`/`, `/boards/*`, `/my-tasks`, `/profile`) are redirected to `/login`. Logout clears the token and redirects to `/login`. A 401 from the API triggers logout.
 
-**Rationale:** The E2E suite covers unauthenticated redirect and post-logout redirect.
+**Rationale:** A signed-out user must never see another user's data, and I want the redirect behaviour to be the same on every protected page so it can be tested once and trusted.
 
 **Example:**
 ```tsx
@@ -222,7 +222,7 @@ const debounced = useDebounce(query, 300);
 
 **Rule:** Elements Playwright must reach carry `data-testid` in kebab-case: `board-card`, `column-<id>`, `card-<id>`, `comment-input`, `notification-badge`, `search-input`. Tests use these or role/label locators and never use fixed sleeps or `waitForTimeout`. They wait with web-first assertions such as `await expect(locator).toBeVisible()`.
 
-**Rationale:** CSS classes change often, and fixed sleeps cause flaky tests. `waitForTimeout` is banned by the project rules.
+**Rationale:** CSS classes change often, and fixed sleeps cause flaky tests. I do not allow `waitForTimeout` anywhere in this project, because it hides timing bugs instead of fixing them.
 
 **Example:**
 ```tsx
@@ -238,7 +238,7 @@ await expect(page.getByTestId("notification-badge")).toHaveText("1");
 
 **Rule:** Components are `PascalCase.tsx`, hooks are `useCamelCase.ts`, utilities in `lib/` are `camelCase.ts`. One exported component per file. Feature components live in `components/<feature>/`, shared ones in `components/shared/`. Routes live in `app/`. Environment variables are read only in `lib/` and never in components. `NEXT_PUBLIC_*` variables must contain no secrets.
 
-**Rationale:** Predictable locations make spec tasks traceable to files.
+**Rationale:** Predictable locations mean I can go from any task in `tasks.md` straight to the file that implements it.
 
 **Example:**
 ```

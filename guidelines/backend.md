@@ -12,7 +12,7 @@ IDs (BE-01, ...) are used by the violation report.
 
 **Rule:** Each feature lives in `app/blueprints/<feature>/` with exactly `routes.py`, `service.py`, `schema.py`, and `__init__.py`. The eight features are auth, boards, columns, cards, comments, notifications, analytics, and users.
 
-**Rationale:** A fixed layout makes every feature predictable for both humans and AI, and keeps spec tasks traceable to files.
+**Rationale:** A fixed layout makes every feature predictable for both humans and AI, and lets me trace any task in `tasks.md` to the file that implements it.
 
 **Example:**
 ```
@@ -153,7 +153,7 @@ access_token = create_access_token(identity=user.id)
 
 ## BE-09: Authorization is checked in the service, by ownership or membership
 
-**Rule:** Services receive `user_id` and verify it before acting. Boards, columns, cards, and analytics require the user to be a board member. Admin-only actions (managing members) require the `admin` role on that board. Comment edit and delete require `comment.user_id == user_id`. Never trust an owner id from the request body.
+**Rule:** Services receive `user_id` and verify it before acting. Reading a board, and managing its columns, cards, and comments, require the user to be a board member. Renaming or deleting a board, managing members, and viewing analytics require the `admin` role on that board. Comment edit and delete require `comment.user_id == user_id`. Never trust an owner id from the request body.
 
 **Rationale:** A valid token proves identity, not permission. Without this check any user can read any board by guessing a UUID.
 
@@ -171,7 +171,7 @@ def get_board_for_user(board_id, user_id):
 
 **Rule:** Registration and login go through `User.set_password` / `User.check_password` (see DB-09). Login returns the same 401 message `"Invalid email or password"` for unknown email and wrong password. `PATCH /api/users/me` accepts only `name` and `email`, and a `password` key is rejected with 400 by the schema.
 
-**Rationale:** Distinct messages enable account enumeration. A strict schema stops password changes through the profile endpoint, as the spec requires.
+**Rationale:** Distinct messages enable account enumeration. I want password changes to go through a dedicated flow later, so a strict schema keeps the profile endpoint from changing passwords by accident.
 
 **Example:**
 ```python
@@ -186,7 +186,7 @@ class UserUpdateSchema(Schema):
 
 ## BE-11: Notifications are created by services, not routes
 
-**Rule:** Notification rows are created by a helper `notification_service.notify(user_id, type, message, card_id)`, called from the card and comment services (assigned, commented, moved). `GET /api/notifications` takes `page` (default 1) and `per_page` (default 20, max 100) and returns `{"data": {"items": [...], "page": n, "per_page": n, "total": n}}`.
+**Rule:** Notification rows are created by a helper `notification_service.notify(user_id, type, message, card_id)`, called from the card and comment services (assigned, commented, moved). `GET /api/notifications` takes `page` (default 1) and `per_page` (default 20, max 100) and returns `{"data": {"items": [...], "page": n, "per_page": n, "total": n, "unread_count": n}}`. `unread_count` covers all of the user's unread notifications, not just the current page.
 
 **Rationale:** Business events trigger notifications regardless of which route fired them. Capping `per_page` protects the 30 s polling path.
 

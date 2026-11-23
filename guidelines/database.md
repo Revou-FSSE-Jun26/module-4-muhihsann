@@ -12,7 +12,7 @@ IDs (DB-01, ...) are used by the violation report.
 
 **Rule:** Every model uses a UUID primary key (`db.String(36)` or `postgresql.UUID(as_uuid=True)`) generated in Python with `uuid.uuid4`. Never use auto-increment integers.
 
-**Rationale:** Integer IDs leak record counts and are guessable in URLs like `/api/cards/12`. UUIDs are also required by `CardPositionSchema`, which validates `column_id` as a UUID.
+**Rationale:** Integer IDs leak record counts and are guessable in URLs like `/api/cards/12`. I also want the move-card API to validate `column_id` as a UUID, which only works if every ID is one.
 
 **Example:**
 ```python
@@ -53,7 +53,7 @@ class BaseModel(db.Model):
 
 ## DB-03: Orderable rows use a FLOAT `order` column
 
-**Rule:** `Column` and `Card` define `order = db.Column(db.Float, nullable=False)`. A moved item receives the midpoint between its new neighbours: `(prev + next) / 2`. At the top use `next / 2`. At the bottom use `prev + 1024`. New rows are appended at `max(order) + 1024`.
+**Rule:** `Column` and `Card` define `order = db.Column(db.Float, nullable=False)`. A moved item receives the midpoint between its new neighbours: `(prev + next) / 2`. At the top use `next / 2`. At the bottom use `prev + 1024`. New rows are appended at `max(order) + 1024`, and the first row in an empty column or board gets `1024`.
 
 **Rationale:** Midpoint insertion changes exactly one row per move, so drag-and-drop never rewrites a whole column. Integer positions would need N updates and risk race conditions.
 
@@ -183,7 +183,7 @@ flask db upgrade
 
 **Rule:** Counts and rollups (cards per column, completed this week, member activity) are written as a single joined query with `func.count` and `group_by`. Do not load rows and count them in Python.
 
-**Rationale:** Looping over ORM objects causes N+1 queries and slows analytics as boards grow. The assignment also requires analytics to be computed with joins.
+**Rationale:** Looping over ORM objects causes N+1 queries and slows analytics as boards grow. I want the database to do the counting, so the service layer stays small and fast.
 
 **Example:**
 ```python
