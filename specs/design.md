@@ -351,7 +351,7 @@ card id -> Card.active() -> BoardColumn.active() -> Board.active() -> BoardMembe
                                                                       403 if admin required and role != admin
 ```
 
-Order of checks: 401 (token) → 404 (row missing or deleted) → 403 (membership, role, or ownership) → 400 (body). The body is validated after the permission check, so a user who is not a member learns nothing about field rules on that board.
+Order of checks: 401 (token) → 400 (body, validated by the route's schema) → 404 (row missing or deleted) → 403 (membership, role, or ownership). Routes validate before calling the service (BE-02). Field rules are already public in this document, so validating first reveals nothing about a board to a non-member.
 
 ---
 

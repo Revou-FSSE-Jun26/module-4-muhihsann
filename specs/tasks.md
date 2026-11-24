@@ -46,17 +46,17 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 7.2 `PATCH /api/users/me`: `UserUpdateSchema` with `unknown = RAISE`, 409 on a taken email · ACs: R15.2, R15.3, R15.4 · Design: 5.10 · Guidelines: BE-06, BE-10
   - [x] 7.3 `backend/tests/test_users.py`: 200, `password` key returns 400, unknown key returns 400, taken email returns 409, 401 without token
 
-- [ ] **8. Boards blueprint, including members** (`app/blueprints/boards/`)
-  - [ ] 8.1 `POST /api/boards`: create the board and add the creator as admin · ACs: R4.1 · Design: 5.4
-  - [ ] 8.2 `GET /api/boards`: only the user's active boards, with `my_role` and `member_count` · ACs: R4.2 · Design: 5.4
-  - [ ] 8.3 `GET /api/boards/<id>`: nested columns and cards, sorted, 3 queries · ACs: R4.6, R5.1, R8.6 · Design: 5.4 · Guidelines: DB-05, DB-12
-  - [ ] 8.4 `PATCH /api/boards/<id>`: admin only · ACs: R4.3, R4.5 · Design: 5.4 · Guidelines: BE-09
-  - [ ] 8.5 `DELETE /api/boards/<id>`: admin only, soft-delete cascade · ACs: R4.4, R4.5 · Design: 5.4 · Guidelines: DB-06
-  - [ ] 8.6 `GET /api/boards/<id>/members` · ACs: R12.1 · Design: 5.4
-  - [ ] 8.7 `POST /api/boards/<id>/members`: admin only, 404 / 409, restore a soft-deleted membership, `board_member_added` notification · ACs: R12.2, R12.3, R12.7, R10.1 · Design: 5.4, 3.4 · Guidelines: BE-11
-  - [ ] 8.8 `PATCH /api/boards/<id>/members/<user_id>`: change role, last-admin guard · ACs: R12.4, R12.6, R12.7 · Design: 5.4
-  - [ ] 8.9 `DELETE /api/boards/<id>/members/<user_id>`: remove, last-admin guard · ACs: R12.5, R12.6, R12.7 · Design: 5.4
-  - [ ] 8.10 `backend/tests/test_boards.py`, `test_members.py`: each route's success path, 403 for a non-member and for a non-admin, 404 for a deleted board, deleted columns and cards hidden from `GET /api/boards/<id>`, query-count assertion for NFR-2
+- [x] **8. Boards blueprint, including members** (`app/blueprints/boards/`)
+  - [x] 8.1 `POST /api/boards`: create the board and add the creator as admin · ACs: R4.1 · Design: 5.4
+  - [x] 8.2 `GET /api/boards`: only the user's active boards, with `my_role` and `member_count` · ACs: R4.2 · Design: 5.4
+  - [x] 8.3 `GET /api/boards/<id>`: nested columns and cards, sorted, 3 queries · ACs: R4.6, R5.1, R8.6 · Design: 5.4 · Guidelines: DB-05, DB-12
+  - [x] 8.4 `PATCH /api/boards/<id>`: admin only · ACs: R4.3, R4.5 · Design: 5.4 · Guidelines: BE-09
+  - [x] 8.5 `DELETE /api/boards/<id>`: admin only, soft-delete cascade · ACs: R4.4, R4.5 · Design: 5.4 · Guidelines: DB-06
+  - [x] 8.6 `GET /api/boards/<id>/members` · ACs: R12.1 · Design: 5.4
+  - [x] 8.7 `POST /api/boards/<id>/members`: admin only, 404 / 409, restore a soft-deleted membership, `board_member_added` notification · ACs: R12.2, R12.3, R12.7, R10.1 · Design: 5.4, 3.4 · Guidelines: BE-11
+  - [x] 8.8 `PATCH /api/boards/<id>/members/<user_id>`: change role, last-admin guard · ACs: R12.4, R12.6, R12.7 · Design: 5.4
+  - [x] 8.9 `DELETE /api/boards/<id>/members/<user_id>`: remove, last-admin guard · ACs: R12.5, R12.6, R12.7 · Design: 5.4
+  - [x] 8.10 `backend/tests/test_boards.py`, `test_members.py`: each route's success path, 403 for a non-member and for a non-admin, 404 for a deleted board, deleted columns and cards hidden from `GET /api/boards/<id>`, query-count assertion for NFR-2
 
 - [ ] **9. Columns blueprint** (`app/blueprints/columns/`)
   - [ ] 9.1 `POST /api/boards/<id>/columns`: append with `next_order` (1024 for the first column) · ACs: R6.1 · Design: 5.5, 4

@@ -177,3 +177,19 @@ board = (Board.active()
 > Services raise `BadRequestError`, `UnauthorizedError`, `NotFoundError`, `ForbiddenError`, or `ConflictError`.
 
 **Why:** A wrong password (R2.2) is decided in the login service, not by `@jwt_required`. With no 401 exception on the list, generated code would either build a response inside the service (breaking BE-05) or raise `ForbiddenError` and return 403, which tells the frontend "you're logged in but not allowed" instead of "log in again".
+
+---
+
+## Round 6: Design aligned with BE-02 during the Boards blueprint (2026-11-13)
+
+**Trigger:** While generating the Boards routes, Kiro followed BE-02 (the route loads the schema first, then calls the service). That contradicted `design.md` 5.11, which said the request body is validated *after* the permission check. The guideline is the standard, so I changed the design to match it, not the code.
+
+### C-12: Order of checks (`specs/design.md` 5.11)
+
+**Before**
+> Order of checks: 401 (token) → 404 (row missing or deleted) → 403 (membership, role, or ownership) → 400 (body). The body is validated after the permission check, so a user who is not a member learns nothing about field rules on that board.
+
+**After**
+> Order of checks: 401 (token) → 400 (body, validated by the route's schema) → 404 (row missing or deleted) → 403 (membership, role, or ownership). Routes validate before calling the service (BE-02). Field rules are already public in this document, so validating first reveals nothing about a board to a non-member.
+
+**Why:** Validating after the permission check would mean either passing raw JSON into services (breaking BE-06, "never read raw dict keys in services") or splitting each route into check, validate, act (breaking BE-02's one-service-call rule). The original reason for the late check doesn't hold up: validation rules are the same for every board and are documented, so a 400 leaks nothing. Tests now expect a non-member who sends a bad body to get 400, and a non-member who sends a valid body to get 403.

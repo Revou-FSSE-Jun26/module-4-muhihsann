@@ -11,10 +11,11 @@ from config import load_config
 def _blueprints():
     # Imported here, not at module level, so blueprints can import models without a cycle.
     from app.blueprints.auth import auth_bp
+    from app.blueprints.boards import boards_bp
     from app.blueprints.users import users_bp
     from app.health import health_bp
 
-    return [health_bp, auth_bp, users_bp]
+    return [health_bp, auth_bp, users_bp, boards_bp]
 
 
 def create_app(config_name=None):
