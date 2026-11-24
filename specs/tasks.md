@@ -65,13 +65,13 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 9.4 `PATCH /api/boards/<id>/columns/reorder`: `ColumnReorderSchema`, every id must be on this board · ACs: R6.4, R6.5 · Design: 5.5, 4 · Guidelines: BE-06, DB-03
   - [x] 9.5 `backend/tests/test_columns.py`: first order is 1024 and the next is 2048, rename, delete hides cards, reorder succeeds, reorder with a foreign column returns 400, order ≤ 0 returns 400, 403 for a non-member
 
-- [ ] **10. Cards blueprint** (`app/blueprints/cards/`)
-  - [ ] 10.1 `GET /api/cards?assignee=me`: join through columns and boards to memberships, include board and column names · ACs: R13.1, R13.2 · Design: 5.6 · Guidelines: DB-05, DB-11
-  - [ ] 10.2 `POST /api/columns/<id>/cards`: `CardCreateSchema`, assignee must be a member, `card_assigned` notification · ACs: R7.1, R7.4, R10.1 · Design: 5.6 · Guidelines: BE-06, BE-11
-  - [ ] 10.3 `PATCH /api/cards/<id>`: `CardUpdateSchema`, `is_completed` sets or clears `completed_at`, notify a new assignee · ACs: R7.2, R7.3, R7.4, R10.1 · Design: 5.6
-  - [ ] 10.4 `DELETE /api/cards/<id>`: soft delete · ACs: R7.5 · Design: 5.6
-  - [ ] 10.5 `PATCH /api/cards/<id>/position`: `CardPositionSchema` (UUID `column_id`, `order` > 0), same-board check, rebalance, `{ card, rebalanced }` · ACs: R8.1, R8.2, R8.3, R8.7 · Design: 5.6, 4 · Guidelines: BE-06, DB-03, DB-04
-  - [ ] 10.6 `backend/tests/test_cards.py`: create at 1024, assignee not a member returns 400, complete and uncomplete, move succeeds, non-UUID `column_id` returns 400, order 0 and −1 return 400, other board returns 400, rebalance triggers when the gap is below 1e-6, my-tasks list, `assignee=bob` returns 400
+- [x] **10. Cards blueprint** (`app/blueprints/cards/`)
+  - [x] 10.1 `GET /api/cards?assignee=me`: join through columns and boards to memberships, include board and column names · ACs: R13.1, R13.2 · Design: 5.6 · Guidelines: DB-05, DB-11
+  - [x] 10.2 `POST /api/columns/<id>/cards`: `CardCreateSchema`, assignee must be a member, `card_assigned` notification · ACs: R7.1, R7.4, R10.1 · Design: 5.6 · Guidelines: BE-06, BE-11
+  - [x] 10.3 `PATCH /api/cards/<id>`: `CardUpdateSchema`, `is_completed` sets or clears `completed_at`, notify a new assignee · ACs: R7.2, R7.3, R7.4, R10.1 · Design: 5.6
+  - [x] 10.4 `DELETE /api/cards/<id>`: soft delete · ACs: R7.5 · Design: 5.6
+  - [x] 10.5 `PATCH /api/cards/<id>/position`: `CardPositionSchema` (UUID `column_id`, `order` > 0), same-board check, rebalance, `{ card, rebalanced }` · ACs: R8.1, R8.2, R8.3, R8.7 · Design: 5.6, 4 · Guidelines: BE-06, DB-03, DB-04
+  - [x] 10.6 `backend/tests/test_cards.py`: create at 1024, assignee not a member returns 400, complete and uncomplete, move succeeds, non-UUID `column_id` returns 400, order 0 and −1 return 400, other board returns 400, rebalance triggers when the gap is below 1e-6, my-tasks list, `assignee=bob` returns 400
 
 - [ ] **11. First API deploy (early smoke test)**
   - Create the Railway project with PostgreSQL. Set the environment variables from `backend/.env.example`. Start command: `flask db upgrade && gunicorn "app:create_app()"`.

@@ -1,0 +1,136 @@
+"""Card logic (R7, R8, R13). Any board member may manage cards (BE-09)."""
+from sqlalchemy.orm import selectinload
+
+from app.blueprints.notifications.service import notify
+from app.errors import BadRequestError
+from app.extensions import db
+from app.models import CARD_ASSIGNED, Board, BoardColumn, BoardMember, Card, User, utcnow
+from app.utils.ordering import has_collision, next_order, rebalance
+from app.utils.permissions import get_membership, require_card_member, require_column_member
+
+
+def _require_assignee_on_board(assignee_id, board_id):
+    """R7.4: the assignee must be an active member of the card's board."""
+    if get_membership(board_id, assignee_id) is None:
+        raise BadRequestError("Assignee must be a member of this board",
+                              {"assignee_id": ["Not a member of this board."]})
+
+
+def _notify_assigned(card, assignee_id, actor_id, board_id):
+    actor = db.session.get(User, actor_id)
+    notify(assignee_id, CARD_ASSIGNED, f"{actor.name} assigned you to {card.title}",
+           board_id=board_id, card_id=card.id, actor_id=actor_id)
+
+
+# --- My Tasks ------------------------------------------------------------------
+
+def list_my_cards(user_id):
+    """Cards assigned to the user on boards they still belong to (R13.1).
+
+    Returns [(card, board_id, board_name, column_name)] sorted by board, then column, then card.
+    """
+    return (
+        Card.active()
+        .join(BoardColumn, BoardColumn.id == Card.column_id)
+        .join(Board, Board.id == BoardColumn.board_id)
+        .join(BoardMember, BoardMember.board_id == Board.id)
+        .filter(
+            Card.assignee_id == user_id,
+            BoardColumn.deleted_at.is_(None),
+            Board.deleted_at.is_(None),
+            BoardMember.user_id == user_id,
+            BoardMember.deleted_at.is_(None),
+        )
+        .options(selectinload(Card.assignee))
+        .add_columns(Board.id, Board.name, BoardColumn.name)
+        .order_by(Board.name, BoardColumn.order, Card.order)
+        .all()
+    )
+
+
+# --- create / update / delete --------------------------------------------------
+
+def create_card(column_id, user_id, data):
+    """Append the card at the end of the column: 1024 for the first, then max + 1024 (DB-03)."""
+    column, _ = require_column_member(column_id, user_id)
+    assignee_id = str(data["assignee_id"]) if data["assignee_id"] else None
+    if assignee_id:
+        _require_assignee_on_board(assignee_id, column.board_id)
+
+    card = Card(
+        column_id=column.id,
+        title=data["title"],
+        description=data["description"],
+        priority=data["priority"],
+        assignee_id=assignee_id,
+        created_by=user_id,
+        order=next_order(Card, column_id=column.id),
+    )
+    db.session.add(card)
+    db.session.flush()
+    if assignee_id:
+        _notify_assigned(card, assignee_id, user_id, column.board_id)
+    db.session.commit()
+    return card
+
+
+def update_card(card_id, user_id, data):
+    card, column, _ = require_card_member(card_id, user_id)
+
+    for field in ("title", "description", "priority"):
+        if field in data:
+            setattr(card, field, data[field])
+
+    if "assignee_id" in data:
+        new_assignee = str(data["assignee_id"]) if data["assignee_id"] else None
+        if new_assignee != card.assignee_id:
+            if new_assignee:
+                _require_assignee_on_board(new_assignee, column.board_id)
+                _notify_assigned(card, new_assignee, user_id, column.board_id)
+            card.assignee_id = new_assignee
+
+    if "is_completed" in data:
+        # R7.3: keep the original time if the card is already complete.
+        if data["is_completed"]:
+            card.completed_at = card.completed_at or utcnow()
+        else:
+            card.completed_at = None
+
+    db.session.commit()
+    return card
+
+
+def delete_card(card_id, user_id):
+    card, _, _ = require_card_member(card_id, user_id)
+    card.soft_delete()
+    db.session.commit()
+    return card.id
+
+
+# --- move (drag-and-drop) ------------------------------------------------------
+
+def move_card(card_id, user_id, data):
+    """Move a card to (column_id, order) on the same board (R8.1, R8.3, R8.7).
+
+    The client computes order as the midpoint of the new neighbours (design 4).
+    If the card lands within MIN_GAP of a neighbour, the target column is
+    renumbered to 1024, 2048, ... in the same transaction (DB-04).
+    Returns (card, rebalanced) where rebalanced is [] or [{"id", "order"}].
+    """
+    card, current_column, _ = require_card_member(card_id, user_id)
+    target = BoardColumn.active().filter_by(id=str(data["column_id"])).first()
+    if target is None or target.board_id != current_column.board_id:
+        raise BadRequestError("Target column must be on the same board",
+                              {"column_id": ["Not a column on this board."]})
+
+    card.column_id = target.id
+    card.order = data["order"]
+    db.session.flush()
+
+    siblings = (Card.active()
+                .filter_by(column_id=target.id)
+                .order_by(Card.order, Card.created_at)
+                .all())
+    rebalanced = rebalance(siblings) if has_collision([c.order for c in siblings]) else []
+    db.session.commit()
+    return card, rebalanced
