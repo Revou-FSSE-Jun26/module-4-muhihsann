@@ -58,12 +58,12 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 8.9 `DELETE /api/boards/<id>/members/<user_id>`: remove, last-admin guard · ACs: R12.5, R12.6, R12.7 · Design: 5.4
   - [x] 8.10 `backend/tests/test_boards.py`, `test_members.py`: each route's success path, 403 for a non-member and for a non-admin, 404 for a deleted board, deleted columns and cards hidden from `GET /api/boards/<id>`, query-count assertion for NFR-2
 
-- [ ] **9. Columns blueprint** (`app/blueprints/columns/`)
-  - [ ] 9.1 `POST /api/boards/<id>/columns`: append with `next_order` (1024 for the first column) · ACs: R6.1 · Design: 5.5, 4
-  - [ ] 9.2 `PATCH /api/columns/<id>` · ACs: R6.2 · Design: 5.5
-  - [ ] 9.3 `DELETE /api/columns/<id>`: soft-delete cascade to cards · ACs: R6.3 · Design: 5.5 · Guidelines: DB-06
-  - [ ] 9.4 `PATCH /api/boards/<id>/columns/reorder`: `ColumnReorderSchema`, every id must be on this board · ACs: R6.4, R6.5 · Design: 5.5, 4 · Guidelines: BE-06, DB-03
-  - [ ] 9.5 `backend/tests/test_columns.py`: first order is 1024 and the next is 2048, rename, delete hides cards, reorder succeeds, reorder with a foreign column returns 400, order ≤ 0 returns 400, 403 for a non-member
+- [x] **9. Columns blueprint** (`app/blueprints/columns/`)
+  - [x] 9.1 `POST /api/boards/<id>/columns`: append with `next_order` (1024 for the first column) · ACs: R6.1 · Design: 5.5, 4
+  - [x] 9.2 `PATCH /api/columns/<id>` · ACs: R6.2 · Design: 5.5
+  - [x] 9.3 `DELETE /api/columns/<id>`: soft-delete cascade to cards · ACs: R6.3 · Design: 5.5 · Guidelines: DB-06
+  - [x] 9.4 `PATCH /api/boards/<id>/columns/reorder`: `ColumnReorderSchema`, every id must be on this board · ACs: R6.4, R6.5 · Design: 5.5, 4 · Guidelines: BE-06, DB-03
+  - [x] 9.5 `backend/tests/test_columns.py`: first order is 1024 and the next is 2048, rename, delete hides cards, reorder succeeds, reorder with a foreign column returns 400, order ≤ 0 returns 400, 403 for a non-member
 
 - [ ] **10. Cards blueprint** (`app/blueprints/cards/`)
   - [ ] 10.1 `GET /api/cards?assignee=me`: join through columns and boards to memberships, include board and column names · ACs: R13.1, R13.2 · Design: 5.6 · Guidelines: DB-05, DB-11

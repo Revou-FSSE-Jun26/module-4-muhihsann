@@ -23,6 +23,11 @@ def needs_rebalance(new_order, other_orders):
     return any(abs(new_order - other) < MIN_GAP for other in other_orders)
 
 
+def has_collision(sorted_orders):
+    """True if any two neighbours in an already-sorted list are closer than MIN_GAP."""
+    return any(b - a < MIN_GAP for a, b in zip(sorted_orders, sorted_orders[1:]))
+
+
 def rebalance(rows):
     """Renumber rows (already in their final sequence) to STEP, 2*STEP, ...
 
