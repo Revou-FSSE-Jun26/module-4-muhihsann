@@ -193,3 +193,30 @@ board = (Board.active()
 > Order of checks: 401 (token) → 400 (body, validated by the route's schema) → 404 (row missing or deleted) → 403 (membership, role, or ownership). Routes validate before calling the service (BE-02). Field rules are already public in this document, so validating first reveals nothing about a board to a non-member.
 
 **Why:** Validating after the permission check would mean either passing raw JSON into services (breaking BE-06, "never read raw dict keys in services") or splitting each route into check, validate, act (breaking BE-02's one-service-call rule). The original reason for the late check doesn't hold up: validation rules are the same for every board and are documented, so a 400 leaks nothing. Tests now expect a non-member who sends a bad body to get 400, and a non-member who sends a valid body to get 403.
+
+---
+
+## Round 7: Notifications guideline aligned with the requirements (2026-11-13)
+
+**Trigger:** While building the Cards blueprint, I found that BE-11 lists a "moved" notification that R10.1, design 3.4, and the database check constraint do not allow. Requirements come before guidelines, so I asked myself (project owner) whether to add the event or drop it from the guideline. I chose to drop it: R10.1 never asked for it, and a notification on every drag would make the bell noisy. While editing BE-11 I also re-read its example, and it had a bug.
+
+### C-13: BE-11 events and the `notify()` example (`guidelines/backend.md` BE-11)
+
+**Before**
+> **Rule:** Notification rows are created by a helper `notification_service.notify(user_id, type, message, card_id)`, called from the card and comment services (assigned, commented, moved).
+```python
+notification_service.notify(card.assignee_id, "card_assigned", f"You were assigned {card.title}", card.id)
+```
+
+**After**
+> **Rule:** Notification rows are created only by `notify(user_id, type_, message, board_id=None, card_id=None, actor_id=None)` in `app/blueprints/notifications/service.py`. The card, comment, and board-membership services call it for the three events in R10.1: a card is assigned, a card gets a comment, a user is added to a board. Pass `board_id`, `card_id`, and `actor_id` by keyword. `notify()` skips the call when `user_id == actor_id`, so nobody is notified about their own action.
+```python
+notify(card.assignee_id, CARD_ASSIGNED, f"{actor.name} assigned you to {card.title}",
+       board_id=column.board_id, card_id=card.id, actor_id=actor.id)
+```
+
+**Why:**
+- **"moved" removed.** Following the old rule would have meant a `card_moved` type the database rejects (`ck_notifications_type`), so the first drag-and-drop would fail with a 500.
+- **Board membership added.** R10.1 also requires a notification when someone is added to a board, and the old rule only named the card and comment services. The AI would have treated member-added notifications as out of scope.
+- **The example passed `card.id` as the 4th positional argument.** In the real helper the 4th parameter is `board_id`, so copying the example stores the card id in `board_id`, and the frontend links the notification to a board that doesn't exist. The example now uses keywords, which the rule also requires.
+- **`actor_id` documented.** Without it, generated code notifies people about their own actions. Tests cover this: `test_create_card_assigned_to_self_sends_no_notification` and `test_author_commenting_on_own_card_gets_no_notification`.

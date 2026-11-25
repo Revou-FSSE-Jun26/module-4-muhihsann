@@ -85,10 +85,10 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 12.4 `DELETE /api/comments/<id>`: owner only, soft delete · ACs: R9.6, R9.7 · Design: 5.7
   - [x] 12.5 `backend/tests/test_comments.py`: **201** success, **400** missing content, **400** blank content, **401** no token, **403** non-author edit, **403** non-author delete, 403 non-member list, 404 deleted card, notification created for the card owner but not the author
 
-- [ ] **13. Notifications blueprint** (`app/blueprints/notifications/`)
-  - [ ] 13.1 `GET /api/notifications`: `NotificationQuerySchema` (`page` ≥ 1, `per_page` 1–100), newest first, `unread_count` across all pages · ACs: R10.2, R10.3 · Design: 5.8 · Guidelines: BE-11, DB-07
-  - [ ] 13.2 `PATCH /api/notifications/<id>/read`: owner only · ACs: R10.4 · Design: 5.8
-  - [ ] 13.3 `backend/tests/test_notifications.py`: pagination, defaults, `per_page=101` returns 400, `page=0` returns 400, `unread_count` counts beyond page 1, mark-read, 403 for another user
+- [x] **13. Notifications blueprint** (`app/blueprints/notifications/`)
+  - [x] 13.1 `GET /api/notifications`: `NotificationQuerySchema` (`page` ≥ 1, `per_page` 1–100), newest first, `unread_count` across all pages · ACs: R10.2, R10.3 · Design: 5.8 · Guidelines: BE-11, DB-07
+  - [x] 13.2 `PATCH /api/notifications/<id>/read`: owner only · ACs: R10.4 · Design: 5.8
+  - [x] 13.3 `backend/tests/test_notifications.py`: pagination, defaults, `per_page=101` returns 400, `page=0` returns 400, `unread_count` counts beyond page 1, mark-read, 403 for another user
 
 - [ ] **14. Analytics blueprint** (`app/blueprints/analytics/`)
   - [ ] 14.1 `GET /api/boards/<id>/analytics`: admin only. `cards_per_column` (outer join), `completed_this_week`, `member_activity`, all computed with joins and `group_by` in `service.py` · ACs: R11.1, R11.2, R11.3, R11.4, R11.5 · Design: 5.9 · Guidelines: DB-11, BE-09

@@ -186,13 +186,14 @@ class UserUpdateSchema(Schema):
 
 ## BE-11: Notifications are created by services, not routes
 
-**Rule:** Notification rows are created by a helper `notification_service.notify(user_id, type, message, card_id)`, called from the card and comment services (assigned, commented, moved). `GET /api/notifications` takes `page` (default 1) and `per_page` (default 20, max 100) and returns `{"data": {"items": [...], "page": n, "per_page": n, "total": n, "unread_count": n}}`. `unread_count` covers all of the user's unread notifications, not just the current page.
+**Rule:** Notification rows are created only by `notify(user_id, type_, message, board_id=None, card_id=None, actor_id=None)` in `app/blueprints/notifications/service.py`. The card, comment, and board-membership services call it for the three events in R10.1: a card is assigned, a card gets a comment, a user is added to a board. Pass `board_id`, `card_id`, and `actor_id` by keyword. `notify()` skips the call when `user_id == actor_id`, so nobody is notified about their own action. `GET /api/notifications` takes `page` (default 1) and `per_page` (default 20, max 100) and returns `{"data": {"items": [...], "page": n, "per_page": n, "total": n, "unread_count": n}}`. `unread_count` covers all of the user's unread notifications, not just the current page.
 
 **Rationale:** Business events trigger notifications regardless of which route fired them. Capping `per_page` protects the 30 s polling path.
 
 **Example:**
 ```python
-notification_service.notify(card.assignee_id, "card_assigned", f"You were assigned {card.title}", card.id)
+notify(card.assignee_id, CARD_ASSIGNED, f"{actor.name} assigned you to {card.title}",
+       board_id=column.board_id, card_id=card.id, actor_id=actor.id)
 ```
 
 ---
