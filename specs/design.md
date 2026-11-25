@@ -316,7 +316,7 @@ Side effect: a new comment creates a `card_commented` notification for the card'
   "data": {
     "cards_per_column": [ { "column_id": "...", "column_name": "To Do", "card_count": 3 } ],
     "completed_this_week": 2,
-    "week_start": "2026-11-09T00:00:00Z",
+    "week_start": "2026-11-09T00:00:00+00:00",
     "member_activity": [
       { "user_id": "...", "name": "Ihsan", "cards_created": 4, "cards_assigned": 2, "comments": 5 }
     ]

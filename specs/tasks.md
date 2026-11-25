@@ -90,9 +90,9 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 13.2 `PATCH /api/notifications/<id>/read`: owner only · ACs: R10.4 · Design: 5.8
   - [x] 13.3 `backend/tests/test_notifications.py`: pagination, defaults, `per_page=101` returns 400, `page=0` returns 400, `unread_count` counts beyond page 1, mark-read, 403 for another user
 
-- [ ] **14. Analytics blueprint** (`app/blueprints/analytics/`)
-  - [ ] 14.1 `GET /api/boards/<id>/analytics`: admin only. `cards_per_column` (outer join), `completed_this_week`, `member_activity`, all computed with joins and `group_by` in `service.py` · ACs: R11.1, R11.2, R11.3, R11.4, R11.5 · Design: 5.9 · Guidelines: DB-11, BE-09
-  - [ ] 14.2 `backend/tests/test_analytics.py`: an empty column counts 0, a deleted card is excluded, a card completed last week is excluded, member counts are correct, 403 for a non-admin
+- [x] **14. Analytics blueprint** (`app/blueprints/analytics/`)
+  - [x] 14.1 `GET /api/boards/<id>/analytics`: admin only. `cards_per_column` (outer join), `completed_this_week`, `member_activity`, all computed with joins and `group_by` in `service.py` · ACs: R11.1, R11.2, R11.3, R11.4, R11.5 · Design: 5.9 · Guidelines: DB-11, BE-09
+  - [x] 14.2 `backend/tests/test_analytics.py`: an empty column counts 0, a deleted card is excluded, a card completed last week is excluded, member counts are correct, 403 for a non-admin
 
 ## Phase C: Frontend foundation
 
