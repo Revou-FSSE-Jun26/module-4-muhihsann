@@ -73,17 +73,17 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 10.5 `PATCH /api/cards/<id>/position`: `CardPositionSchema` (UUID `column_id`, `order` > 0), same-board check, rebalance, `{ card, rebalanced }` · ACs: R8.1, R8.2, R8.3, R8.7 · Design: 5.6, 4 · Guidelines: BE-06, DB-03, DB-04
   - [x] 10.6 `backend/tests/test_cards.py`: create at 1024, assignee not a member returns 400, complete and uncomplete, move succeeds, non-UUID `column_id` returns 400, order 0 and −1 return 400, other board returns 400, rebalance triggers when the gap is below 1e-6, my-tasks list, `assignee=bob` returns 400
 
-- [ ] **11. First API deploy (early smoke test)**
+- [ ] **11. First API deploy (early smoke test)**: *postponed on 2026-11-13. I chose to finish the remaining backend blueprints (12–14) first. Must be done before task 28, because the deployed frontend needs the live API.*
   - Create the Railway project with PostgreSQL. Set the environment variables from `backend/.env.example`. Start command: `flask db upgrade && gunicorn "app:create_app()"`.
   - Check `GET /api/health`, `POST /api/auth/register`, and `POST /api/auth/login` on the public URL with Postman. Note any CORS, SSL, or env issues in `docs/deployment-notes.md`.
   - ACs: R16.1, R1.1, R2.1 · Design: 8
 
-- [ ] **12. Comments blueprint** (`app/blueprints/comments/`)
-  - [ ] 12.1 `GET /api/cards/<id>/comments`: oldest first, with author · ACs: R9.4 · Design: 5.7
-  - [ ] 12.2 `POST /api/cards/<id>/comments`: `CommentCreateSchema` (trimmed, 1–2000 chars), `card_commented` notification · ACs: R9.1, R9.2, R9.3, R10.1 · Design: 5.7 · Guidelines: BE-06, BE-11
-  - [ ] 12.3 `PATCH /api/comments/<id>`: owner only · ACs: R9.5, R9.7 · Design: 5.7 · Guidelines: BE-09
-  - [ ] 12.4 `DELETE /api/comments/<id>`: owner only, soft delete · ACs: R9.6, R9.7 · Design: 5.7
-  - [ ] 12.5 `backend/tests/test_comments.py`: **201** success, **400** missing content, **400** blank content, **401** no token, **403** non-author edit, **403** non-author delete, 403 non-member list, 404 deleted card, notification created for the card owner but not the author
+- [x] **12. Comments blueprint** (`app/blueprints/comments/`)
+  - [x] 12.1 `GET /api/cards/<id>/comments`: oldest first, with author · ACs: R9.4 · Design: 5.7
+  - [x] 12.2 `POST /api/cards/<id>/comments`: `CommentCreateSchema` (trimmed, 1–2000 chars), `card_commented` notification · ACs: R9.1, R9.2, R9.3, R10.1 · Design: 5.7 · Guidelines: BE-06, BE-11
+  - [x] 12.3 `PATCH /api/comments/<id>`: owner only · ACs: R9.5, R9.7 · Design: 5.7 · Guidelines: BE-09
+  - [x] 12.4 `DELETE /api/comments/<id>`: owner only, soft delete · ACs: R9.6, R9.7 · Design: 5.7
+  - [x] 12.5 `backend/tests/test_comments.py`: **201** success, **400** missing content, **400** blank content, **401** no token, **403** non-author edit, **403** non-author delete, 403 non-member list, 404 deleted card, notification created for the card owner but not the author
 
 - [ ] **13. Notifications blueprint** (`app/blueprints/notifications/`)
   - [ ] 13.1 `GET /api/notifications`: `NotificationQuerySchema` (`page` ≥ 1, `per_page` 1–100), newest first, `unread_count` across all pages · ACs: R10.2, R10.3 · Design: 5.8 · Guidelines: BE-11, DB-07
