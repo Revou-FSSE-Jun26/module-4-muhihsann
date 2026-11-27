@@ -32,3 +32,21 @@ class UserUpdateSchema(Schema):
     def require_one_field(self, data, **kwargs):
         if not data:
             raise ValidationError("Provide name or email to update.")
+
+
+class PasswordChangeSchema(Schema):
+    """PATCH /api/users/me/password (R29). The only way to change a password (BE-10)."""
+
+    class Meta:
+        unknown = RAISE
+
+    current_password = fields.String(required=True, load_only=True, validate=validate.Length(min=1))
+    new_password = fields.String(required=True, load_only=True, validate=validate.Length(min=8, max=128))
+
+
+class StatsSchema(Schema):
+    active_users = fields.Integer(dump_only=True)
+    active_projects = fields.Integer(dump_only=True)
+    total_tasks = fields.Integer(dump_only=True)
+    pending_tasks = fields.Integer(dump_only=True)
+    time_tracked_week_minutes = fields.Integer(dump_only=True)

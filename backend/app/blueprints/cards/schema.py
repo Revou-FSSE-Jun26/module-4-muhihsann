@@ -110,3 +110,57 @@ class RebalancedSchema(Schema):
 class CardMoveResultSchema(Schema):
     card = fields.Nested(CardSchema, dump_only=True)
     rebalanced = fields.List(fields.Nested(RebalancedSchema), dump_only=True)
+
+
+# --- calendar (R24) --------------------------------------------------------------
+
+MAX_CALENDAR_DAYS = 62
+
+
+class CalendarQuerySchema(Schema):
+    """Query string of GET /api/calendar."""
+
+    class Meta:
+        unknown = RAISE
+
+    start = fields.Date(required=True, data_key="from")
+    end = fields.Date(required=True, data_key="to")
+    board_id = fields.UUID(load_default=None)
+
+    @validates_schema
+    def check_range(self, data, **kwargs):
+        if data["end"] < data["start"]:
+            raise ValidationError("'to' must not be before 'from'.", "to")
+        if (data["end"] - data["start"]).days > MAX_CALENDAR_DAYS:
+            raise ValidationError(f"The range can be at most {MAX_CALENDAR_DAYS} days.", "to")
+
+
+# --- time tracking (R21) ---------------------------------------------------------
+
+class TimeEntryCreateSchema(Schema):
+    class Meta:
+        unknown = RAISE
+
+    minutes = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=1440))
+    note = fields.String(load_default=None, allow_none=True, validate=validate.Length(max=200))
+
+    @pre_load
+    def clean(self, data, **kwargs):
+        if isinstance(data, dict) and isinstance(data.get("note"), str):
+            data = {**data, "note": data["note"].strip() or None}
+        return data
+
+
+class TimeEntrySchema(Schema):
+    id = fields.String(dump_only=True)
+    card_id = fields.String(dump_only=True)
+    minutes = fields.Integer(dump_only=True)
+    note = fields.String(dump_only=True, allow_none=True)
+    author = fields.Nested(UserRefSchema, dump_only=True)
+    logged_at = fields.DateTime(dump_only=True)
+
+
+class TimeListSchema(Schema):
+    items = fields.List(fields.Nested(TimeEntrySchema), dump_only=True)
+    total_minutes = fields.Integer(dump_only=True)
+    my_week_minutes = fields.Integer(dump_only=True)

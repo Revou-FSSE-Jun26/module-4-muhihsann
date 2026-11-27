@@ -32,6 +32,7 @@ class Board(BaseModel):
     key = db.Column(db.String(5), nullable=False, default=_default_key)
     card_seq = db.Column(db.Integer, nullable=False, default=0)  # last card number used (DB-14)
     owner_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False, index=True)
+    company_id = db.Column(db.String(36), db.ForeignKey("companies.id"), nullable=True, index=True)
 
     columns = db.relationship("BoardColumn", back_populates="board", order_by="BoardColumn.order")
     members = db.relationship("BoardMember", back_populates="board")

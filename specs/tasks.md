@@ -109,52 +109,52 @@ Legend: `[ ]` not started, `[x]` done.
   - Tests: key from name, numbers 1, 2, 3 and not reused after a delete, `urgent` accepted, bad `due_date` gives 400, colours in order, comment count, board view still a fixed query count.
   - ACs: R20.1, R20.2, R20.3, R20.4, R20.5, R20.7 · Design: 3.3, 3.4, 5.12 · Guidelines: DB-08, DB-10, DB-12, DB-14
 
-- [ ] **40. Time tracking** (cards blueprint)
-  - [ ] 40.1 `POST /api/cards/<id>/time`, with a migration for `time_entries` · ACs: R21.1, R21.2
-  - [ ] 40.2 `GET /api/cards/<id>/time` · ACs: R21.3
-  - [ ] 40.3 `backend/tests/test_time.py`
+- [x] **40. Time tracking** (cards blueprint)
+  - [x] 40.1 `POST /api/cards/<id>/time`, with a migration for `time_entries` · ACs: R21.1, R21.2
+  - [x] 40.2 `GET /api/cards/<id>/time` · ACs: R21.3
+  - [x] 40.3 `backend/tests/test_time.py`
   - Design: 3.4, 5.12 · Guidelines: BE-06, DB-08
 
-- [ ] **41. Dashboard statistics** (users blueprint)
-  - [ ] 41.1 `GET /api/users/me/stats` · ACs: R22.1, R22.2 · Guidelines: DB-11
-  - [ ] 41.2 `backend/tests/test_stats.py`, including a fixed query count
+- [x] **41. Dashboard statistics** (users blueprint)
+  - [x] 41.1 `GET /api/users/me/stats` · ACs: R22.1, R22.2 · Guidelines: DB-11
+  - [x] 41.2 `backend/tests/test_stats.py`, including a fixed query count
 
-- [ ] **42. Activity blueprint** (`app/blueprints/activity/`)
-  - [ ] 42.1 `activities` table and `record_activity()`, called from the card, comment, and member services · ACs: R23.1
-  - [ ] 42.2 `GET /api/activity` · ACs: R23.2
-  - [ ] 42.3 `backend/tests/test_activity.py`
+- [x] **42. Activity blueprint** (`app/blueprints/activity/`)
+  - [x] 42.1 `activities` table and `record_activity()`, called from the card, comment, and member services · ACs: R23.1
+  - [x] 42.2 `GET /api/activity` · ACs: R23.2
+  - [x] 42.3 `backend/tests/test_activity.py`
   - Design: 5.14 · Guidelines: BE-01, BE-11
 
-- [ ] **43. Calendar query** (cards blueprint)
-  - [ ] 43.1 `GET /api/calendar` · ACs: R24.1, R24.2
-  - [ ] 43.2 `backend/tests/test_calendar.py`
+- [x] **43. Calendar query** (cards blueprint)
+  - [x] 43.1 `GET /api/calendar` · ACs: R24.1, R24.2
+  - [x] 43.2 `backend/tests/test_calendar.py`
   - Design: 5.12
 
-- [ ] **44. Notes blueprint** (`app/blueprints/notes/`)
-  - [ ] 44.1 `GET /api/boards/<id>/notes` · ACs: R26.1
-  - [ ] 44.2 `POST /api/boards/<id>/notes` · ACs: R26.2
-  - [ ] 44.3 `PATCH /api/notes/<id>` · ACs: R26.3
-  - [ ] 44.4 `DELETE /api/notes/<id>` · ACs: R26.3
-  - [ ] 44.5 `backend/tests/test_notes.py`
+- [x] **44. Notes blueprint** (`app/blueprints/notes/`)
+  - [x] 44.1 `GET /api/boards/<id>/notes` · ACs: R26.1
+  - [x] 44.2 `POST /api/boards/<id>/notes` · ACs: R26.2
+  - [x] 44.3 `PATCH /api/notes/<id>` · ACs: R26.3
+  - [x] 44.4 `DELETE /api/notes/<id>` · ACs: R26.3
+  - [x] 44.5 `backend/tests/test_notes.py`
   - Design: 5.15 · Guidelines: BE-01, BE-09
 
-- [ ] **45. Companies blueprint** (`app/blueprints/companies/`)
-  - [ ] 45.1 `GET /api/companies` · ACs: R27.2
-  - [ ] 45.2 `POST /api/companies` · ACs: R27.1
-  - [ ] 45.3 `PATCH /api/companies/<id>` · ACs: R27.3
-  - [ ] 45.4 `DELETE /api/companies/<id>` · ACs: R27.3
-  - [ ] 45.5 `company_id` on `PATCH /api/boards/<id>` · ACs: R27.4
-  - [ ] 45.6 `backend/tests/test_companies.py`
+- [x] **45. Companies blueprint** (`app/blueprints/companies/`)
+  - [x] 45.1 `GET /api/companies` · ACs: R27.2
+  - [x] 45.2 `POST /api/companies` · ACs: R27.1
+  - [x] 45.3 `PATCH /api/companies/<id>` · ACs: R27.3
+  - [x] 45.4 `DELETE /api/companies/<id>` · ACs: R27.3
+  - [x] 45.5 `company_id` on `PATCH /api/boards/<id>` · ACs: R27.4
+  - [x] 45.6 `backend/tests/test_companies.py`
   - Design: 5.16 · Guidelines: BE-01, DB-06
 
-- [ ] **46. Password change** (users blueprint)
-  - [ ] 46.1 `PATCH /api/users/me/password` · ACs: R29.1, R29.2
-  - [ ] 46.2 tests in `backend/tests/test_users.py`
+- [x] **46. Password change** (users blueprint)
+  - [x] 46.1 `PATCH /api/users/me/password` · ACs: R29.1, R29.2
+  - [x] 46.2 tests in `backend/tests/test_users.py`
   - Design: 5.13 · Guidelines: BE-10, DB-09
 
-- [ ] **47. Search blueprint** (`app/blueprints/search/`)
-  - [ ] 47.1 `GET /api/search` · ACs: R30.1, R30.2
-  - [ ] 47.2 `backend/tests/test_search.py`
+- [x] **47. Search blueprint** (`app/blueprints/search/`)
+  - [x] 47.1 `GET /api/search` · ACs: R30.1, R30.2
+  - [x] 47.2 `backend/tests/test_search.py`
   - Design: 5.17 · Guidelines: BE-01, DB-05
 
 ## Phase C: Frontend foundation

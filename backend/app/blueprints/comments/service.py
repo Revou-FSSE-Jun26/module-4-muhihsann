@@ -1,10 +1,11 @@
 """Comment logic (R9). Board members may read and add; only the author may edit or delete (BE-09)."""
 from sqlalchemy.orm import selectinload
 
+from app.blueprints.activity.service import record_activity
 from app.blueprints.notifications.service import notify
 from app.errors import ForbiddenError, NotFoundError
 from app.extensions import db
-from app.models import CARD_COMMENTED, Comment, User
+from app.models import CARD_COMMENTED, COMMENT_ADDED, Comment, User
 from app.utils.permissions import require_card_member
 
 
@@ -33,6 +34,7 @@ def add_comment(card_id, user_id, content):
     for recipient in {card.created_by, card.assignee_id} - {None}:
         notify(recipient, CARD_COMMENTED, f"{author.name} commented on {card.title}",
                board_id=column.board_id, card_id=card.id, actor_id=user_id)
+    record_activity(column.board_id, user_id, COMMENT_ADDED, card, f"on {card.code}")
     db.session.commit()
     return comment
 

@@ -2,11 +2,14 @@
 from sqlalchemy import and_, func
 from sqlalchemy.orm import selectinload, with_loader_criteria
 
+from app.blueprints.activity.service import record_activity
+from app.blueprints.companies.service import resolve_company_for_board
 from app.blueprints.notifications.service import notify
 from app.errors import BadRequestError, ConflictError, NotFoundError
 from app.extensions import db
 from app.models import (
     BOARD_MEMBER_ADDED,
+    MEMBER_ADDED,
     ROLE_ADMIN,
     Board,
     BoardColumn,
@@ -81,6 +84,8 @@ def update_board(board_id, user_id, data):
     for field in ("name", "key"):
         if field in data:
             setattr(board, field, data[field])
+    if "company_id" in data:
+        board.company_id = resolve_company_for_board(data["company_id"], user_id)  # R27.4
     db.session.commit()
     return board, membership.role
 
@@ -135,6 +140,7 @@ def add_member(board_id, actor_id, email, role):
     actor = db.session.get(User, actor_id)
     notify(user.id, BOARD_MEMBER_ADDED, f"{actor.name} added you to {board.name}",
            board_id=board.id, actor_id=actor_id)
+    record_activity(board.id, actor_id, MEMBER_ADDED, detail=user.name)
     db.session.commit()
     return membership
 

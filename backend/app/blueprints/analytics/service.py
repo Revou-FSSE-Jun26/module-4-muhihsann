@@ -5,18 +5,11 @@ Python only reshapes the result rows into JSON; it never counts.
 Every query starts from Model.active() (DB-05). Joined tables that active() cannot
 reach get their soft-delete condition written in the join or WHERE clause.
 """
-from datetime import timedelta
-
 from sqlalchemy import and_, func
 
 from app.models import BoardColumn, BoardMember, Card, Comment, User, utcnow
+from app.utils.dates import week_start  # noqa: F401  (re-exported; tests import it from here)
 from app.utils.permissions import require_admin
-
-
-def week_start(now):
-    """Monday 00:00 UTC of the ISO week that contains `now` (R11.2)."""
-    monday = now - timedelta(days=now.weekday())
-    return monday.replace(hour=0, minute=0, second=0, microsecond=0)
 
 
 def _cards_per_column(board_id):

@@ -37,6 +37,7 @@ class BoardUpdateSchema(Schema):
 
     name = fields.String(validate=validate.Length(min=1, max=100))
     key = fields.String(validate=validate.Regexp(r"^[A-Z]{2,5}$", error="Use 2 to 5 letters, A to Z."))
+    company_id = fields.UUID(allow_none=True)  # null unlinks (R27.4)
 
     @pre_load
     def normalize(self, data, **kwargs):
@@ -48,7 +49,7 @@ class BoardUpdateSchema(Schema):
     @validates_schema
     def require_one_field(self, data, **kwargs):
         if not data:
-            raise ValidationError("Provide name or key to update.")
+            raise ValidationError("Provide name, key, or company_id to update.")
 
 
 class MemberAddSchema(Schema):
@@ -79,6 +80,7 @@ class BoardSchema(Schema):
     id = fields.String(dump_only=True)
     name = fields.String(dump_only=True)
     key = fields.String(dump_only=True)
+    company_id = fields.String(dump_only=True, allow_none=True)
     owner_id = fields.String(dump_only=True)
     created_at = fields.DateTime(dump_only=True)
     updated_at = fields.DateTime(dump_only=True)

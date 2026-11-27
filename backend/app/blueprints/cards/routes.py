@@ -5,6 +5,10 @@ from flask_jwt_extended import jwt_required
 from app.blueprints.cards import cards_bp
 from app.blueprints.cards import service as card_service
 from app.blueprints.cards.schema import (
+    CalendarQuerySchema,
+    TimeEntryCreateSchema,
+    TimeEntrySchema,
+    TimeListSchema,
     CardCreateSchema,
     CardListQuerySchema,
     CardMoveResultSchema,
@@ -60,3 +64,30 @@ def move_card(card_id):
     data = CardPositionSchema().load(_body())
     card, rebalanced = card_service.move_card(card_id, current_user_id(), data)
     return success(CardMoveResultSchema().dump({"card": card, "rebalanced": rebalanced}))
+
+
+@cards_bp.get("/calendar")
+@jwt_required()
+def calendar():
+    query = CalendarQuerySchema().load(request.args.to_dict())
+    rows = card_service.list_calendar(current_user_id(), query["start"], query["end"], query["board_id"])
+    schema = CardSchema()
+    return success([
+        {**schema.dump(card), "board_id": board_id, "board_name": board_name,
+         "column_name": column_name, "column_color": column_color}
+        for card, board_id, board_name, column_name, column_color in rows
+    ])
+
+
+@cards_bp.post("/cards/<card_id>/time")
+@jwt_required()
+def log_time(card_id):
+    data = TimeEntryCreateSchema().load(_body())
+    entry = card_service.log_time(card_id, current_user_id(), data)
+    return success(TimeEntrySchema().dump(entry), 201)
+
+
+@cards_bp.get("/cards/<card_id>/time")
+@jwt_required()
+def list_time(card_id):
+    return success(TimeListSchema().dump(card_service.list_time(card_id, current_user_id())))

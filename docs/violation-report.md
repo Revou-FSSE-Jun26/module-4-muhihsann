@@ -8,6 +8,7 @@ Rule I follow (from `.kiro/steering/project.md`): when generated code breaks a g
 |---|---|---|---|---|
 | V-01 | `backend/app/blueprints/boards/routes.py` | BE-02 | Medium | Fixed |
 | V-02 | `backend/app/blueprints/boards/service.py` | DB-05 | Medium | Fixed |
+| V-03 | `backend/app/blueprints/companies/service.py` | DB-05 | Low | Fixed |
 
 ---
 
@@ -85,3 +86,31 @@ BoardColumn.active().filter(BoardColumn.board_id == board.id).update(...)
 The `member_counts` aggregate subquery keeps its inline `BoardMember.deleted_at.is_(None)`. It selects columns rather than a model, so `active()` cannot apply, and DB-11's own example writes the filter inline for aggregates. I added a comment saying so.
 
 **Verified by:** `test_list_boards_returns_only_my_active_boards` (a soft-deleted board is not listed), `test_list_boards_hides_board_after_member_removed`, and `test_delete_board_soft_deletes_columns_and_cards` (board, column, and card all get `deleted_at`, then the board returns 404).
+
+---
+
+## V-03: A comment explained away a soft-delete rule
+
+**File:** `backend/app/blueprints/companies/service.py`, `delete_company()`
+**Guideline:** DB-05, "Every query on a soft-deletable model filters `deleted_at.is_(None)`. Use the model's `active()` classmethod." The only exception DB-05 allows is a check that mirrors a database unique constraint (CHANGELOG C-10).
+
+**Generated code**
+```python
+def delete_company(company_id, user_id):
+    company = _own_company(company_id, user_id)
+    (Board.query
+        .filter(Board.company_id == company.id)  # every linked board, deleted ones too
+        .update({Board.company_id: None}, synchronize_session=False))
+    company.soft_delete()
+```
+
+**Problem:** The query starts from `Board.query`, so it also touches soft-deleted boards. The comment makes it look deliberate, but nothing reads a deleted board's `company_id`, so there was no reason for it. A comment like this is worse than a plain mistake: the next AI pass treats `Board.query` plus a justifying comment as an accepted pattern and copies it into places where it matters. That is how DB-05's exception list grows without anyone deciding it should.
+
+**Fix**
+```python
+    (Board.active()
+        .filter(Board.company_id == company.id)
+        .update({Board.company_id: None}, synchronize_session=False))
+```
+
+**Verified by:** `tests/test_companies.py::test_delete_unlinks_boards` (the linked board's `company_id` becomes `NULL` and the company disappears from `GET /api/companies`). The full suite still passes. I then searched every file in `backend/app` for `<Model>.query`. Three uses remain, all uniqueness checks that C-10 allows: the email check at registration, the email check on profile update, and the board-membership check in `add_member`. DB-05 also says to mark each exception with a comment. The profile-update check had none, so I added one there in the same fix.

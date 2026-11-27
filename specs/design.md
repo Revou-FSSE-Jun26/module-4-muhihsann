@@ -411,8 +411,8 @@ The statistics come from three aggregate queries: distinct members and boards ov
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
 | GET | `/api/boards/<id>/notes` | member | none | 200 `[Note]` newest first | 403, 404 |
-| POST | `/api/boards/<id>/notes` | member | `{ title: 1–200, content: ≤ 20 000 }` (`NoteSchema`) | 201 `Note` | 400, 403, 404 |
-| PATCH | `/api/notes/<id>` | author or admin | any of `{ title, content }` | 200 `Note` | 400, 403, 404 |
+| POST | `/api/boards/<id>/notes` | member | `{ title: 1–200, content: ≤ 20 000 }` (`NoteCreateSchema`) | 201 `Note` | 400, 403, 404 |
+| PATCH | `/api/notes/<id>` | author or admin | any of `{ title, content }` (`NoteUpdateSchema`) | 200 `Note` | 400, 403, 404 |
 | DELETE | `/api/notes/<id>` | author or admin | none | 200 deleted | 403, 404 |
 
 `Note` output: `{ id, board_id, title, content, author: { id, name }, created_at, updated_at }`.
@@ -422,7 +422,7 @@ The statistics come from three aggregate queries: distinct members and boards ov
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
 | GET | `/api/companies` | user | none | 200 `[Company + boards: [{ id, name }]]` | 401 |
-| POST | `/api/companies` | user | `{ name: 1–100 }` (`CompanySchema`) | 201 `Company` | 400 |
+| POST | `/api/companies` | user | `{ name: 1–100 }` (`CompanyNameSchema`) | 201 `Company` | 400 |
 | PATCH | `/api/companies/<id>` | owner | `{ name }` | 200 `Company` | 400, 403, 404 |
 | DELETE | `/api/companies/<id>` | owner | none | 200 deleted, linked boards get `company_id = NULL` | 403, 404 |
 
@@ -432,7 +432,7 @@ A board is linked through `PATCH /api/boards/<id>` with `company_id` (R27.4). Th
 
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| GET | `/api/search` | user | query `q`, 2–100 characters (`SearchQuerySchema`) | 200 `{ boards: [{ id, name }], cards: [{ id, code, title, board_id, board_name }] }`, at most 20 in total | 400 |
+| GET | `/api/search` | user | query `q`, 2–100 characters (`SearchQuerySchema`) | 200 `{ boards: [{ id, name, key }], cards: [{ id, code, title, board_id, board_name, column_name }] }`, at most 20 in total | 400 |
 
 Boards and cards match `ILIKE '%q%'` on the name or title. A `q` that looks like a code (`^[A-Za-z]{2,5}-\d+$`) also matches `key` and `number` exactly. Every query is limited to the user's active memberships and starts from `active()` (DB-05).
 
