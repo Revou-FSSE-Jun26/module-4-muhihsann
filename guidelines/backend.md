@@ -10,7 +10,7 @@ IDs (BE-01, ...) are used by the violation report.
 
 ## BE-01: One blueprint per feature with three fixed files
 
-**Rule:** Each feature lives in `app/blueprints/<feature>/` with exactly `routes.py`, `service.py`, `schema.py`, and `__init__.py`. The eight features are auth, boards, columns, cards, comments, notifications, analytics, and users.
+**Rule:** Each feature lives in `app/blueprints/<feature>/` with exactly `routes.py`, `service.py`, `schema.py`, and `__init__.py`. The features are auth, boards, columns, cards, comments, notifications, analytics, and users, plus activity, notes, companies, and search. A new feature gets its own folder with all four files; its routes never go into an unrelated blueprint.
 
 **Rationale:** A fixed layout makes every feature predictable for both humans and AI, and lets me trace any task in `tasks.md` to the file that implements it.
 
@@ -153,16 +153,16 @@ access_token = create_access_token(identity=user.id)
 
 ## BE-09: Authorization is checked in the service, by ownership or membership
 
-**Rule:** Services receive `user_id` and verify it before acting. Reading a board, and managing its columns, cards, and comments, require the user to be a board member. Renaming or deleting a board, managing members, and viewing analytics require the `admin` role on that board. Comment edit and delete require `comment.user_id == user_id`. Never trust an owner id from the request body.
+**Rule:** Services receive `user_id` and verify it before acting. A board membership has one of two roles: `admin` (shown as Admin) or `member` (shown as User). Any member may read the board, create and move cards, comment, log time, and write notes. Editing card details, deleting cards, managing columns, renaming or deleting the board, managing members, and viewing analytics require `admin`. The full matrix is in `design.md` 5.11. Comment edit and delete require `comment.user_id == user_id`. Never trust an owner id from the request body.
 
 **Rationale:** A valid token proves identity, not permission. Without this check any user can read any board by guessing a UUID.
 
 **Example:**
 ```python
-def get_board_for_user(board_id, user_id):
-    member = BoardMember.query.filter_by(board_id=board_id, user_id=user_id).first()
-    if not member:
-        raise ForbiddenError("You are not a member of this board")
+def delete_card(card_id, user_id):
+    card, column, _ = require_card_member(card_id, user_id)  # 404, or 403 if not a member
+    require_admin(column.board_id, user_id)                  # 403 for the User role
+    card.soft_delete()
 ```
 
 ---

@@ -141,6 +141,8 @@ class Card(BaseModel):
     assignee_id = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=True, index=True)
     created_by  = db.Column(db.String(36), db.ForeignKey("users.id"), nullable=False, index=True)
     completed_at = db.Column(db.DateTime(timezone=True), nullable=True, index=True)
+    due_date    = db.Column(db.Date, nullable=True, index=True)
+    number      = db.Column(db.Integer, nullable=False)        # per board, DB-14
     order       = db.Column(db.Float, nullable=False)
 
     column   = db.relationship("BoardColumn", back_populates="cards")
@@ -149,7 +151,7 @@ class Card(BaseModel):
 
     __table_args__ = (
         db.CheckConstraint('"order" > 0', name="ck_cards_order_positive"),
-        db.CheckConstraint("priority IN ('low','medium','high')", name="ck_cards_priority"),
+        db.CheckConstraint("priority IN ('low','medium','high','urgent')", name="ck_cards_priority"),
     )
 ```
 
@@ -162,12 +164,16 @@ Every table also has `id`, `created_at`, `updated_at`, and `deleted_at` from `Ba
 | Model (table) | Columns | Constraints and indexes |
 |---|---|---|
 | `User` (`users`) | `name` String(100), `email` String(255), `password_hash` String(255) | `email` unique + index. No `password` column (DB-09). |
-| `Board` (`boards`) | `name` String(100), `owner_id` FK users | `owner_id` index. `columns` relationship `order_by=BoardColumn.order`. |
+| `Board` (`boards`) | `name` String(100), `owner_id` FK users, `key` String(5), `card_seq` Integer default 0, `company_id` FK companies nullable | `owner_id` and `company_id` indexed. Check `length(key) BETWEEN 2 AND 5`. `columns` relationship `order_by=BoardColumn.order`. |
 | `BoardMember` (`board_members`) | `board_id` FK boards, `user_id` FK users, `role` String(10) | Unique (`board_id`, `user_id`). Check `role IN ('admin','member')`. Both FKs indexed. |
-| `BoardColumn` (`columns`) | `board_id` FK boards, `name` String(100), `order` **Float** | Check `"order" > 0`. `board_id` index. `cards` relationship `order_by=Card.order`. |
+| `BoardColumn` (`columns`) | `board_id` FK boards, `name` String(100), `order` **Float**, `color` String(10) default `gray` | Check `"order" > 0` and `color IN ('gray','pink','green','peach','blue','violet')`. `board_id` index. `cards` relationship `order_by=Card.order`. |
 | `Card` (`cards`) | see 3.3 | see 3.3 |
 | `Comment` (`comments`) | `card_id` FK cards, `user_id` FK users, `content` Text | Both FKs indexed. |
 | `Notification` (`notifications`) | `user_id` FK users, `type` String(30), `message` String(255), `board_id` FK nullable, `card_id` FK nullable, `is_read` Boolean default false | `user_id` and `is_read` indexed. Check `type IN ('card_assigned','card_commented','board_member_added')`. |
+| `Activity` (`activities`) | `board_id` FK boards, `actor_id` FK users, `card_id` FK nullable, `type` String(30), `detail` String(255) | `board_id` and `created_at` indexed. Check `type IN ('card_created','card_moved','card_completed','comment_added','member_added')`. |
+| `Note` (`notes`) | `board_id` FK boards, `user_id` FK users, `title` String(200), `content` Text | `board_id` indexed. Title not blank. |
+| `Company` (`companies`) | `owner_id` FK users, `name` String(100) | `owner_id` indexed. Name not blank. |
+| `TimeEntry` (`time_entries`) | `card_id` FK cards, `user_id` FK users, `minutes` Integer, `note` String(200) nullable, `logged_at` DateTime | `card_id` and (`user_id`, `logged_at`) indexed. Check `minutes BETWEEN 1 AND 1440`. |
 
 Design notes:
 - The column model is named `BoardColumn`, not `Column`, so it never clashes with `db.Column` or `sqlalchemy.Column` in imports.
@@ -241,7 +247,7 @@ PATCH /api/cards/<id>/position  ->  200
 | POST | `/api/boards` | user | `{ name }` | 201 `Board` (creator added as admin) | 400 |
 | GET | `/api/boards` | user | none | 200 `[Board]` with `my_role`, `member_count` | none |
 | GET | `/api/boards/<id>` | member | none | 200 `BoardDetail` | 403, 404 |
-| PATCH | `/api/boards/<id>` | admin | `{ name }` | 200 `Board` | 400, 403, 404 |
+| PATCH | `/api/boards/<id>` | admin | any of `{ name, key, company_id }` | 200 `Board` | 400 (incl. company not owned), 403, 404 |
 | DELETE | `/api/boards/<id>` | admin | none | 200 deleted (columns and cards soft-deleted too) | 403, 404 |
 | GET | `/api/boards/<id>/members` | member | none | 200 `[{ user_id, name, email, role }]` | 403, 404 |
 | POST | `/api/boards/<id>/members` | admin | `{ email, role? }` (default `member`) | 201 member | 400, 403, 404 unknown email, 409 already member |
@@ -254,22 +260,22 @@ PATCH /api/cards/<id>/position  ->  200
 
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
-| POST | `/api/boards/<id>/columns` | member | `{ name }` | 201 `Column` (appended, section 4) | 400, 403, 404 |
-| PATCH | `/api/columns/<id>` | member | `{ name }` | 200 `Column` | 400, 403, 404 |
-| DELETE | `/api/columns/<id>` | member | none | 200 deleted (cards soft-deleted too) | 403, 404 |
-| PATCH | `/api/boards/<id>/columns/reorder` | member | `{ columns: [ { id: UUID, order: float > 0 } ] }` (`ColumnReorderSchema`) | 200 `[Column]` sorted by order | 400 bad order or column not on board, 403, 404 |
+| POST | `/api/boards/<id>/columns` | admin | `{ name }` (colour assigned, R20.7) | 201 `Column` (appended, section 4) | 400, 403, 404 |
+| PATCH | `/api/columns/<id>` | admin | any of `{ name, color }` | 200 `Column` | 400, 403, 404 |
+| DELETE | `/api/columns/<id>` | admin | none | 200 deleted (cards soft-deleted too) | 403, 404 |
+| PATCH | `/api/boards/<id>/columns/reorder` | admin | `{ columns: [ { id: UUID, order: float > 0 } ] }` (`ColumnReorderSchema`) | 200 `[Column]` sorted by order | 400 bad order or column not on board, 403, 404 |
 
 ### 5.6 Cards blueprint (`app/blueprints/cards/`)
 
 | Method | Path | Auth | Request | Success | Errors |
 |---|---|---|---|---|---|
 | GET | `/api/cards?assignee=me` | user | query `assignee=me` (`CardListQuerySchema`) | 200 `[Card + board_id, board_name, column_name]` | 400 missing or other value |
-| POST | `/api/columns/<id>/cards` | member | `{ title, description?, priority?, assignee_id? }` (`CardCreateSchema`) | 201 `Card` | 400 (incl. assignee not a member), 403, 404 |
-| PATCH | `/api/cards/<id>` | member | any of `{ title, description, priority, assignee_id, is_completed }` (`CardUpdateSchema`) | 200 `Card` | 400, 403, 404 |
-| DELETE | `/api/cards/<id>` | member | none | 200 deleted | 403, 404 |
+| POST | `/api/columns/<id>/cards` | member | `{ title, description?, priority?, due_date?, assignee_id? }` (`CardCreateSchema`) | 201 `Card` | 400 (incl. assignee not a member), 403, 404 |
+| PATCH | `/api/cards/<id>` | admin | any of `{ title, description, priority, due_date, assignee_id, is_completed }` (`CardUpdateSchema`) | 200 `Card` | 400, 403, 404 |
+| DELETE | `/api/cards/<id>` | admin | none | 200 deleted | 403, 404 |
 | PATCH | `/api/cards/<id>/position` | member | `{ column_id: UUID, order: float > 0 }` (`CardPositionSchema`) | 200 `{ card, rebalanced }` | 400 schema or other board, 403, 404 |
 
-`Card` output: `{ id, column_id, title, description, priority, assignee: { id, name } | null, created_by, completed_at, order, created_at, updated_at }`.
+`Card` output: `{ id, column_id, number, code, title, description, priority, due_date, assignee: { id, name } | null, created_by, completed_at, comment_count, order, created_at, updated_at }`. `code` is `<board key>-<number>`.
 
 ```python
 # backend/app/blueprints/cards/schema.py
@@ -353,6 +359,83 @@ card id -> Card.active() -> BoardColumn.active() -> Board.active() -> BoardMembe
 
 Order of checks: 401 (token) → 400 (body, validated by the route's schema) → 404 (row missing or deleted) → 403 (membership, role, or ownership). Routes validate before calling the service (BE-02). Field rules are already public in this document, so validating first reveals nothing about a board to a non-member.
 
+**Role matrix (R19).** `member` is shown in the UI as "User".
+
+| Action | Admin | User |
+|---|---|---|
+| Read the board, its columns, cards, comments, and notes | yes | yes |
+| Create a card, move a card | yes | yes |
+| Edit card details, delete a card | yes | 403 |
+| Create, rename, recolour, reorder, or delete a column | yes | 403 |
+| Rename or delete the board, set its key or company | yes | 403 |
+| Manage members, view analytics | yes | 403 |
+| Comment, edit or delete own comment | yes | yes |
+| Edit or delete someone else's comment | 403 | 403 |
+| Log time on a card | yes | yes |
+| Create a note, edit or delete own note | yes | yes |
+| Edit or delete someone else's note | yes | 403 |
+
+### 5.12 Card additions (cards blueprint)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/calendar` | user | query `from`, `to` (`YYYY-MM-DD`, at most 62 days apart), `board_id?` (`CalendarQuerySchema`) | 200 `[Card + board_id, board_name, column_name, column_color]` sorted by `due_date` | 400, 403 |
+| POST | `/api/cards/<id>/time` | member | `{ minutes: 1–1440, note? }` (`TimeEntryCreateSchema`) | 201 `TimeEntry` | 400, 403, 404 |
+| GET | `/api/cards/<id>/time` | member | none | 200 `{ items: [TimeEntry], total_minutes, my_week_minutes }` | 403, 404 |
+
+- **Card numbers (R20.2, DB-14).** `create_card` bumps `boards.card_seq` with one `UPDATE` and uses the new value as `number`, in the same transaction as the insert.
+- **Board key (R20.1).** `create_board` takes the first three letters of the first word, in capitals, padded with `X`. Existing boards get a key in the migration.
+- **Column colour (R20.7).** `create_column` picks `COLORS[count_of_active_columns % 6]` from `gray, pink, green, peach, blue, violet`.
+- **Comment count (R20.5).** `get_board_detail` runs one grouped query, `SELECT card_id, COUNT(*) FROM comments ... GROUP BY card_id`, for the board's cards, and the schema reads the count from that map. The board view goes from 6 to 7 queries, still fixed (NFR-2).
+- `TimeEntry` output: `{ id, card_id, minutes, note, author: { id, name }, logged_at }`.
+
+### 5.13 Users additions (users blueprint)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/users/me/stats` | user | none | 200 `{ active_users, active_projects, total_tasks, pending_tasks, time_tracked_week_minutes }` | 401 |
+| PATCH | `/api/users/me/password` | user | `{ current_password, new_password }` (`PasswordChangeSchema`, `unknown = RAISE`) | 200 `{ changed: true }` | 400 wrong current password, too short, or same as current |
+
+The statistics come from three aggregate queries: distinct members and boards over the user's memberships, card counts with a conditional sum for pending cards, and a sum of the user's time entries since `week_start` (the same Monday-00:00-UTC helper as analytics).
+
+### 5.14 Activity blueprint (`app/blueprints/activity/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/activity` | user | query `page`, `per_page` (`ActivityQuerySchema`, same limits as notifications) | 200 `{ items, page, per_page, total }`, newest first | 400 |
+
+`record_activity(board_id, actor_id, type_, card_id=None, detail="")` adds a row to the current transaction, like `notify()` (BE-11). It is called from `create_card` (`card_created`), `move_card` when the column changes (`card_moved`), `update_card` when `is_completed` becomes true (`card_completed`), `add_comment` (`comment_added`), and `add_member` (`member_added`). `Activity` output: `{ id, type, detail, board: { id, name }, card: { id, code, title } | null, actor: { id, name }, created_at }`.
+
+### 5.15 Notes blueprint (`app/blueprints/notes/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/boards/<id>/notes` | member | none | 200 `[Note]` newest first | 403, 404 |
+| POST | `/api/boards/<id>/notes` | member | `{ title: 1–200, content: ≤ 20 000 }` (`NoteSchema`) | 201 `Note` | 400, 403, 404 |
+| PATCH | `/api/notes/<id>` | author or admin | any of `{ title, content }` | 200 `Note` | 400, 403, 404 |
+| DELETE | `/api/notes/<id>` | author or admin | none | 200 deleted | 403, 404 |
+
+`Note` output: `{ id, board_id, title, content, author: { id, name }, created_at, updated_at }`.
+
+### 5.16 Companies blueprint (`app/blueprints/companies/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/companies` | user | none | 200 `[Company + boards: [{ id, name }]]` | 401 |
+| POST | `/api/companies` | user | `{ name: 1–100 }` (`CompanySchema`) | 201 `Company` | 400 |
+| PATCH | `/api/companies/<id>` | owner | `{ name }` | 200 `Company` | 400, 403, 404 |
+| DELETE | `/api/companies/<id>` | owner | none | 200 deleted, linked boards get `company_id = NULL` | 403, 404 |
+
+A board is linked through `PATCH /api/boards/<id>` with `company_id` (R27.4). The boards service checks that the admin owns that company.
+
+### 5.17 Search blueprint (`app/blueprints/search/`)
+
+| Method | Path | Auth | Request | Success | Errors |
+|---|---|---|---|---|---|
+| GET | `/api/search` | user | query `q`, 2–100 characters (`SearchQuerySchema`) | 200 `{ boards: [{ id, name }], cards: [{ id, code, title, board_id, board_name }] }`, at most 20 in total | 400 |
+
+Boards and cards match `ILIKE '%q%'` on the name or title. A `q` that looks like a code (`^[A-Za-z]{2,5}-\d+$`) also matches `key` and `number` exactly. Every query is limited to the user's active memberships and starts from `active()` (DB-05).
+
 ---
 
 ## 6. Frontend design
@@ -368,6 +451,12 @@ Order of checks: 401 (token) → 400 (body, validated by the route's schema) →
 | (modal on `/boards/[id]`) | `components/cards/CardDetailModal.tsx` | Client | `GET/POST /api/cards/<id>/comments`, `PATCH/DELETE /api/comments/<id>`, `PATCH /api/cards/<id>` | `BaseModal` → card fields + `CommentList` + `CommentForm` |
 | `/my-tasks` | `app/my-tasks/page.tsx` | **Server** | `GET /api/cards?assignee=me` | grouped list, `BaseBadge`, `BaseButton` |
 | `/profile` | `app/profile/page.tsx` | Client | `PATCH /api/users/me` | `ProfileForm` pre-filled from `AuthContext`, `BaseButton` |
+| `/activity` | `app/activity/page.tsx` | **Server** | `GET /api/activity` | `ActivityList` grouped by day |
+| `/calendar` | `app/calendar/page.tsx` | Client | `GET /api/calendar` | `MonthCalendar` |
+| `/notes` | `app/notes/page.tsx` | Client | `GET`/`POST /api/boards/<id>/notes`, `PATCH`/`DELETE /api/notes/<id>` | board picker, `NoteList`, `NoteForm` in `BaseModal` |
+| `/companies` | `app/companies/page.tsx` | Client | `GET`/`POST /api/companies`, `PATCH`/`DELETE /api/companies/<id>` | `CompanyList`, `CompanyForm` in `BaseModal` |
+| `/help` | `app/help/page.tsx` | **Server** | none | static sections |
+| `/settings` | `app/settings/page.tsx` | Client | `PATCH /api/users/me/password` | `PasswordForm`, `BaseButton` |
 
 `app/layout.tsx` wraps every page in `AuthProvider` and `<Toaster />`, and renders `Header` (logo, My Tasks and Profile links, `NotificationBell`, Logout) on authenticated pages.
 
@@ -453,6 +542,63 @@ export async function apiClient<T>(path: string, opts: {
 | frontend | `E2E_BASE_URL` | `https://revotask.vercel.app` | Playwright |
 
 `config.py` rewrites a `postgres://` or `postgresql://` URL (Railway's formats) to `postgresql+psycopg://`, which SQLAlchemy needs for the psycopg 3 driver, and adds `sslmode=require` in production (DB-13). psycopg 3 is used because psycopg2 has no wheels for current Python versions.
+
+### 6.8 App shell (R32)
+
+| Sidebar item | Goes to |
+|---|---|
+| Workspace name | menu: switch board, log out |
+| Search (Ctrl+K) | `SearchPalette` in `BaseModal` (R30) |
+| Overview | `/` |
+| Activity | `/activity` |
+| Task | the board opened most recently (`localStorage` key `revotask_last_board`), otherwise the first board, otherwise `/` |
+| Calendar | `/calendar` |
+| Notes | `/notes` |
+| Companies | `/companies` |
+| More | expands to My Tasks (`/my-tasks`) and Profile (`/profile`) |
+| Recent Activities | the newest three items from `GET /api/activity?per_page=3` |
+| Group Collections | the user's boards from `GET /api/boards`, plus New board |
+| Help Center | `/help` |
+| Settings | `/settings` |
+| User menu | Profile, Settings, Log out |
+
+- **Top bar:** breadcrumbs, member avatars on board pages, `NotificationBell`, a Help button, and Create Task. Create Task opens `AddCardForm` for the current board, or a board picker first on other pages.
+- **Stat cards (R22.3):** `StatCards` sits under the greeting on `/` and `/boards/[id]`, with data from `GET /api/users/me/stats`.
+- **Layout:** the app fills the viewport. The sidebar is `sticky top-0 h-screen` and scrolls on its own. Below 860 px it becomes a drawer opened by a menu button.
+
+### 6.9 Theme: Iris (R33.1, FE-17)
+
+| Token | Value | Used for |
+|---|---|---|
+| `brand-50` to `brand-700` | `#eef2ff`, `#e0e7ff`, `#c7d2fe`, `#a5b4fc`, `#818cf8`, `#6366f1`, `#4f46e5`, `#4338ca` | tints, borders, text, focus rings |
+| `bg-brand-gradient` | `#6366f1` to `#4338ca` | primary buttons, the active menu item, the today marker |
+| `columnTone` | gray, pink, green, peach, blue, violet | column header pills (R20.7) |
+| `priorityTone` | low green, medium amber, high brand, urgent red | priority badges |
+| Surfaces | page `#f4f4f6`, panels `#ffffff`, cards `#f8f8fa`, lines `#eaeaee` | |
+
+White text on the button gradient has a contrast of at least 4.5:1.
+
+### 6.10 Motion (R33.2–R33.6, FE-18)
+
+| Interaction | Effect | Duration |
+|---|---|---|
+| Drag starts | A ghost copy of the card lifts (`rotate(4deg) scale(1.03)` and a shadow). A dashed placeholder takes its place. | 200 ms |
+| Drag moves | The placeholder moves to the drop index, the other cards slide (FLIP), and the target column tints | 240 ms |
+| Drop | The ghost settles into the placeholder, the card appears, and the column counts bump | 220 ms |
+| Status changed in the modal | The card flies in an arc from its old slot to the end of the new column | 560 ms |
+| Save fails | The card flies back to its original slot, then shakes | 560 ms + 400 ms |
+| Card created or revealed by a filter | It slides up and fades in | 350 ms |
+| Tab change | The highlight slides under the active tab | 280 ms |
+
+The drop index is computed from `offsetTop` (the layout position), not `getBoundingClientRect()`, so the index never jumps while cards are mid-animation. The browser's own drag image is replaced by a transparent pixel so that only the tilted ghost shows. `usePrefersReducedMotion()` turns every effect off.
+
+### 6.11 Board views (R25, R31, R19.7)
+
+- **Tabs:** Kanban, Timeline, and Calendar (`BoardViewTabs`), with the choice kept in the URL as `?view=`.
+- **Timeline:** one row per card over a 21-day window centred on today. The bar runs from `created_at` to `due_date`, coloured by `columnTone`. Cards without a due date show "No due date".
+- **Calendar tab:** `MonthCalendar` with `board_id` set.
+- **Filter:** priority chips, applied in the browser and combined with search. Dragging is off while a filter or search is active (R31.2).
+- **Role-aware controls (FE-20):** `can(myRole, action)` hides the column menu, add-column button, and card delete for Users. `CardDetailModal` shows Status, comments, and Log time as editable for everyone, and the other fields read-only for Users.
 
 ---
 
@@ -600,3 +746,60 @@ Every acceptance criterion in `requirements.md` is listed. Task IDs are assigned
 | R18.2 | none | `components/shared/BaseBadge` | 6.5 |
 | R18.3 | none | `components/shared/BaseModal` wrapping all forms | 6.5 |
 | R18.4 | none | `BaseModal` | 6.5, FE-13 |
+| R19.1 | all board routes (membership role) | `MembersPanel` role labels | 5.11, BE-09 |
+| R19.2 | `POST /api/columns/<id>/cards`, `PATCH /api/cards/<id>/position` | `/boards/[id]` | 5.11 |
+| R19.3 | `PATCH /api/cards/<id>`, `DELETE /api/cards/<id>` | none | 5.11 |
+| R19.4 | `POST /api/boards/<id>/columns`, `PATCH`/`DELETE /api/columns/<id>`, `PATCH /api/boards/<id>/columns/reorder` | none | 5.11 |
+| R19.5 | all Admin routes | none | 5.11 |
+| R19.6 | comment routes, `POST /api/cards/<id>/time` | `CardDetailModal` | 5.7, 5.11 |
+| R19.7 | none | `/boards/[id]` `KanbanBoard`, `CardDetailModal` via `can()` | 6.11, FE-20 |
+| R20.1 | `POST /api/boards`, `PATCH /api/boards/<id>` | none | 3.4, 5.4, 5.12 |
+| R20.2 | `POST /api/columns/<id>/cards` | none | 5.12, DB-14 |
+| R20.3 | `POST /api/columns/<id>/cards`, `PATCH /api/cards/<id>` | none | 5.6 |
+| R20.4 | `POST /api/columns/<id>/cards`, `PATCH /api/cards/<id>` | none | 5.6 |
+| R20.5 | `GET /api/boards/<id>` | none | 5.12, DB-12 |
+| R20.6 | none | `CardItem` | 6.11, FE-17 |
+| R20.7 | `POST /api/boards/<id>/columns`, `PATCH /api/columns/<id>` | `KanbanColumn` header pill | 5.12, 6.9 |
+| R21.1 | `POST /api/cards/<id>/time` | none | 5.12 |
+| R21.2 | `POST /api/cards/<id>/time` | none | 5.12 |
+| R21.3 | `GET /api/cards/<id>/time` | none | 5.12 |
+| R21.4 | `GET`, `POST /api/cards/<id>/time` | `CardDetailModal` | 6.11 |
+| R22.1 | `GET /api/users/me/stats` | none | 5.13 |
+| R22.2 | `GET /api/users/me/stats` | none | 5.13, DB-11 |
+| R22.3 | `GET /api/users/me/stats` | `/`, `/boards/[id]` `StatCards` | 6.8 |
+| R23.1 | card, comment, and member routes | none | 5.14 |
+| R23.2 | `GET /api/activity` | none | 5.14 |
+| R23.3 | `GET /api/activity` | `/activity`, sidebar Recent Activities | 6.1, 6.8 |
+| R24.1 | `GET /api/calendar` | none | 5.12 |
+| R24.2 | `GET /api/calendar` | none | 5.12 |
+| R24.3 | `GET /api/calendar` | `/calendar`, `/boards/[id]` Calendar tab | 6.1, 6.11 |
+| R25.1 | `GET /api/boards/<id>` | `/boards/[id]` Timeline tab | 6.11 |
+| R25.2 | none | `/boards/[id]` Timeline tab | 6.11 |
+| R26.1 | `GET /api/boards/<id>/notes` | none | 5.15 |
+| R26.2 | `POST /api/boards/<id>/notes` | none | 5.15 |
+| R26.3 | `PATCH`, `DELETE /api/notes/<id>` | none | 5.11, 5.15 |
+| R26.4 | notes routes | `/notes` | 6.1 |
+| R27.1 | `POST /api/companies` | none | 5.16 |
+| R27.2 | `GET /api/companies` | none | 5.16 |
+| R27.3 | `PATCH`, `DELETE /api/companies/<id>` | none | 5.16 |
+| R27.4 | `PATCH /api/boards/<id>` | none | 5.4, 5.16 |
+| R27.5 | companies routes | `/companies` | 6.1 |
+| R28.1 | none | `/help` | 6.1 |
+| R29.1 | `PATCH /api/users/me/password` | none | 5.13 |
+| R29.2 | `PATCH /api/users/me/password` | none | 5.13 |
+| R29.3 | `PATCH /api/users/me/password` | `/settings` | 6.1 |
+| R30.1 | `GET /api/search` | none | 5.17 |
+| R30.2 | `GET /api/search` | none | 5.17 |
+| R30.3 | `GET /api/search` | `SearchPalette` in `BaseModal` | 6.8 |
+| R31.1 | none | `/boards/[id]` Filter menu | 6.11 |
+| R31.2 | none | `useDragAndDrop` | 6.11 |
+| R32.1 | `GET /api/boards`, `GET /api/activity` | `Sidebar` | 6.8 |
+| R32.2 | none | `Sidebar` drawer | 6.8 |
+| R32.3 | none | `Header` | 6.8 |
+| R32.4 | none | `app/layout.tsx` | 6.8 |
+| R33.1 | none | `tailwind.config.ts`, `lib/theme.ts` | 6.9, FE-17 |
+| R33.2 | none | `useDragAndDrop` | 6.10, FE-18 |
+| R33.3 | `PATCH /api/cards/<id>/position` | `CardDetailModal` Status, `useDragAndDrop` | 6.10 |
+| R33.4 | `PATCH /api/cards/<id>/position` | `useDragAndDrop` | 6.10 |
+| R33.5 | none | `KanbanColumn`, `CardItem` | 6.10 |
+| R33.6 | none | `usePrefersReducedMotion` | 6.10, FE-18 |

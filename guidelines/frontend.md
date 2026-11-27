@@ -95,7 +95,7 @@ catch (e) { handleError(e); }
 
 ## FE-06: Every modal and form is wrapped in `BaseModal`
 
-**Rule:** Create-board, add-column, add-card, add-member, and `CardDetailModal` render inside `BaseModal`. `BaseModal` handles overlay, Escape to close, focus trap, `role="dialog"`, `aria-modal="true"`, and a labelled title. `CardDetailModal` composes `CommentList` inside `BaseModal`.
+**Rule:** Create-board, add-column, add-card, add-member, note, and company forms, the search palette, and `CardDetailModal` render inside `BaseModal`. `BaseModal` handles overlay, Escape to close, focus trap, `role="dialog"`, `aria-modal="true"`, and a labelled title. `CardDetailModal` composes `CommentList` inside `BaseModal`.
 
 **Rationale:** Accessibility behaviour is written once and cannot be forgotten in a new form.
 
@@ -126,7 +126,7 @@ catch (e) { handleError(e); }
 
 ## FE-08: Auth state lives in `AuthContext`, protected routes redirect
 
-**Rule:** `AuthContext` stores the JWT and current user, persists the token (so reload keeps the session and Server Components can read it from a cookie), and exposes `login`, `logout`. Unauthenticated users on protected pages (`/`, `/boards/*`, `/my-tasks`, `/profile`) are redirected to `/login`. Logout clears the token and redirects to `/login`. A 401 from the API triggers logout.
+**Rule:** `AuthContext` stores the JWT and current user, persists the token (so reload keeps the session and Server Components can read it from a cookie), and exposes `login`, `logout`. Unauthenticated users on protected pages (`/`, `/boards/*`, `/my-tasks`, `/profile`, `/activity`, `/calendar`, `/notes`, `/companies`, `/help`, `/settings`) are redirected to `/login`. Logout clears the token and redirects to `/login`. A 401 from the API triggers logout.
 
 **Rationale:** A signed-out user must never see another user's data, and I want the redirect behaviour to be the same on every protected page so it can be tested once and trusted.
 
@@ -260,4 +260,74 @@ lib/apiClient.ts
 ```tsx
 render(<NotificationBell />);
 expect(await screen.findByRole("button", { name: /3 unread/i })).toBeInTheDocument();
+```
+
+---
+
+## FE-17: Brand colour comes from the Iris tokens only
+
+**Rule:** The brand colour is the `brand` scale in `tailwind.config.ts` (Iris: `50 #eef2ff`, `100 #e0e7ff`, `200 #c7d2fe`, `300 #a5b4fc`, `400 #818cf8`, `500 #6366f1`, `600 #4f46e5`, `700 #4338ca`) and the `bg-brand-gradient` utility (`#6366f1` to `#4338ca`). Column colours come from `columnTone` and priority colours from `priorityTone`, both in `lib/theme.ts`. Components never contain hex values or Tailwind's raw `indigo-*` or `violet-*` classes.
+
+**Rationale:** I chose Iris after comparing five palettes on the real layout. With every brand colour behind one name, changing the theme is one edit. Status colours stay the same whatever the brand colour, so pink always means Pending and green always means Completed.
+
+**Example:**
+```ts
+// lib/theme.ts
+export const columnTone = {
+  gray: "bg-zinc-100 text-zinc-800", pink: "bg-red-100 text-red-700", green: "bg-green-100 text-green-800",
+  peach: "bg-orange-100 text-orange-700", blue: "bg-sky-100 text-sky-800", violet: "bg-brand-100 text-brand-700",
+} as const;
+```
+```tsx
+<span className={cn("rounded-lg px-2.5 py-1 text-sm", columnTone[column.color])}>{column.name}</span>
+```
+
+---
+
+## FE-18: Motion uses transform and opacity, and respects reduced motion
+
+**Rule:** Animate only `transform` and `opacity`. Hover, menu, and toast transitions take 150–250 ms. Card moves take 220–600 ms and use FLIP with `Element.animate()` inside `useDragAndDrop`: the dragged card tilts at most 5°, the other cards slide, and a failed move flies back and shakes. Do not add an animation library. Every animation checks `usePrefersReducedMotion()` and is skipped when it returns `true`.
+
+**Rationale:** The browser runs transform and opacity changes on the compositor, so dragging stays smooth on a mid-range phone. One hook for reduced motion keeps the accessibility promise (NFR-6) in one place. Native animation matches the native drag API in FE-09 and keeps the bundle small.
+
+**Example:**
+```ts
+const reduced = usePrefersReducedMotion();
+function slide(el: HTMLElement, from: DOMRect) {
+  if (reduced) return;
+  const to = el.getBoundingClientRect();
+  el.animate(
+    [{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }, { transform: "none" }],
+    { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" },
+  );
+}
+```
+
+---
+
+## FE-19: One icon set
+
+**Rule:** Icons come only from `lucide-react`, with `strokeWidth={1.75}` and a size of 14, 16, 18, or 20. Stat-card and section icons sit in the shared `IconTile` component (a dark tile with a brand-coloured ring). Controls never use emoji or image icons.
+
+**Rationale:** One line-icon set at one stroke width gives the clean look I picked in the mock. `IconTile` keeps the screenshot-1 tile style in one component instead of being rebuilt on every page.
+
+**Example:**
+```tsx
+<IconTile><Timer size={18} strokeWidth={1.75} aria-hidden /></IconTile>
+```
+
+---
+
+## FE-20: The UI follows the role, the API enforces it
+
+**Rule:** Board data includes `my_role`. Before showing an Admin-only control (column menu, add-column button, card delete, editable card fields), components ask `can(role, action)` from `lib/permissions.ts`. Hiding a control is not a security check: the API enforces every rule (BE-09), and a 403 is handled like any other `ApiError` (FE-04).
+
+**Rationale:** A User should never see a button that can only fail. One helper keeps the UI in step with the BE-09 matrix, so a rule change is one edit on each side.
+
+**Example:**
+```tsx
+const { myRole } = useBoard();
+{can(myRole, "card.delete") && (
+  <BaseButton variant="destructive" onClick={onDelete}>Delete card</BaseButton>
+)}
 ```

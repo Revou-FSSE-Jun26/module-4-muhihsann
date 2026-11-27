@@ -220,3 +220,115 @@ notify(card.assignee_id, CARD_ASSIGNED, f"{actor.name} assigned you to {card.tit
 - **Board membership added.** R10.1 also requires a notification when someone is added to a board, and the old rule only named the card and comment services. The AI would have treated member-added notifications as out of scope.
 - **The example passed `card.id` as the 4th positional argument.** In the real helper the 4th parameter is `board_id`, so copying the example stores the card id in `board_id`, and the frontend links the notification to a board that doesn't exist. The example now uses keywords, which the rule also requires.
 - **`actor_id` documented.** Without it, generated code notifies people about their own actions. Tests cover this: `test_create_card_assigned_to_self_sends_no_notification` and `test_author_commenting_on_own_card_gets_no_notification`.
+
+---
+
+## Round 8: Roles, real pages, and design decisions from the UI mock (2026-11-13)
+
+**Trigger:** Before starting the frontend, I reviewed a clickable mock of the UI (based on my two reference screenshots) and made decisions: two board roles (Admin with full access, User who can only add and move cards), real pages for every sidebar item, time tracking, and new card details. I wrote them into the specs and guidelines before generating any code for them. New guidelines added in this round: FE-17 (Iris tokens), FE-18 (motion), FE-19 (icons), FE-20 (role-aware UI), DB-14 (per-board counters).
+
+### C-14: Board roles (`guidelines/backend.md` BE-09)
+
+**Before**
+> Reading a board, and managing its columns, cards, and comments, require the user to be a board member. Renaming or deleting a board, managing members, and viewing analytics require the `admin` role on that board.
+
+**After**
+> A board membership has one of two roles: `admin` (shown as Admin) or `member` (shown as User). Any member may read the board, create and move cards, comment, log time, and write notes. Editing card details, deleting cards, managing columns, renaming or deleting the board, managing members, and viewing analytics require `admin`. The full matrix is in `design.md` 5.11.
+
+**Why:** I want Users to add and move work but not change or remove it. Comments and time stay open to Users because the brief has board members collaborating through comments, and comment edit and delete stay author-only for everyone (R9.7).
+
+### C-15: BE-09's example broke DB-05 (`guidelines/backend.md` BE-09)
+
+**Before**
+```python
+def get_board_for_user(board_id, user_id):
+    member = BoardMember.query.filter_by(board_id=board_id, user_id=user_id).first()
+    if not member:
+        raise ForbiddenError("You are not a member of this board")
+```
+
+**After**
+```python
+def delete_card(card_id, user_id):
+    card, column, _ = require_card_member(card_id, user_id)  # 404, or 403 if not a member
+    require_admin(column.board_id, user_id)                  # 403 for the User role
+    card.soft_delete()
+```
+
+**Why:** While rewriting BE-09 I noticed its example used `BoardMember.query` without the soft-delete filter. Copied as is, a removed member would still pass the check. The new example uses the real helpers (which start from `active()`) and shows the role check this round adds.
+
+### C-16: Blueprint list (`guidelines/backend.md` BE-01)
+
+**Before**
+> The eight features are auth, boards, columns, cards, comments, notifications, analytics, and users.
+
+**After**
+> The features are auth, boards, columns, cards, comments, notifications, analytics, and users, plus activity, notes, companies, and search. A new feature gets its own folder with all four files; its routes never go into an unrelated blueprint.
+
+**Why:** With a closed list of eight, the AI would put note or company routes into the boards blueprint to "follow" BE-01, and that blueprint would grow without limit.
+
+### C-17: Column and card permissions (`specs/requirements.md` R6, R7)
+
+**Before**
+> R6.1 WHEN a member sends a name to `POST /api/boards/<id>/columns` ...
+> R7.2 WHEN a member sends changes to `PATCH /api/cards/<id>` THE SYSTEM SHALL update title, description, priority, assignee, or completion ...
+> R7.5 WHEN a member calls `DELETE /api/cards/<id>` ...
+
+**After**
+> R6.1 WHEN an admin sends a name to `POST /api/boards/<id>/columns` ... (R6.2, R6.3, R6.4, and R6.6 changed the same way)
+> R7.2 WHEN an admin sends changes to `PATCH /api/cards/<id>` THE SYSTEM SHALL update title, description, priority, due date, assignee, or completion ...
+> R7.5 WHEN an admin calls `DELETE /api/cards/<id>` ...
+
+**Why:** The old criteria let any member delete cards and columns, which contradicts the new role rule. The 403 cases are in R19.3 and R19.4, so each acceptance criterion still has one owner.
+
+### C-18: Roles in the project brief (`specs/project-brief.md`)
+
+**Before**
+> **Board member**: View the board. Create, rename, reorder, and delete columns. Create, edit, move, and delete cards. ...
+
+**After**
+> **Board member** (shown as **User**): View the board. Create cards and move them between columns. Comment on cards and edit or delete their own comments. Log time. Write board notes. ... Cannot edit card details, delete cards, or change columns.
+
+**Why:** The brief is the first thing a reviewer reads. It has to describe the same permissions as BE-09 and R19.
+
+### C-19: Password change moved into scope (`specs/project-brief.md`, out of scope)
+
+**Before**
+> - Password reset and password change.
+
+**After**
+> - Password reset by email. Changing a known password is in scope (R29).
+
+**Why:** Settings is now a real page, and changing your password is its main job. BE-10 already planned "a dedicated flow later", and R29 is that flow, through `PATCH /api/users/me/password`. `PATCH /api/users/me` still rejects a `password` field.
+
+### C-20: Lists of modals and protected pages (`guidelines/frontend.md` FE-06, FE-08)
+
+**Before**
+> FE-06: Create-board, add-column, add-card, add-member, and `CardDetailModal` render inside `BaseModal`.
+> FE-08: Unauthenticated users on protected pages (`/`, `/boards/*`, `/my-tasks`, `/profile`) are redirected to `/login`.
+
+**After**
+> FE-06: Create-board, add-column, add-card, add-member, note, and company forms, the search palette, and `CardDetailModal` render inside `BaseModal`.
+> FE-08: ... (`/`, `/boards/*`, `/my-tasks`, `/profile`, `/activity`, `/calendar`, `/notes`, `/companies`, `/help`, `/settings`) ...
+
+**Why:** Both rules list items explicitly, so anything left out looks like an exception. A missing page in FE-08 would ship unprotected.
+
+### C-21: Dashboard date widget removed (UI mock, `specs/design.md` 6.8)
+
+**Before**
+> Stats row: five stat cards plus a calendar strip at the top right. Its icon opened a month view, clicking a day listed what was due, and arrows moved through the days.
+
+**After**
+> Stats row: five stat cards only. The month view is reached from Calendar in the sidebar and the Calendar tab on the board.
+
+**Why:** In review I counted three ways into the same calendar. I first made the strip read-only, then removed it: a widget that only shows today's date takes space from the stats.
+
+### C-22: Colour scheme and full-screen layout (UI mock, `specs/design.md` 6.8, 6.9)
+
+**Before**
+> The app floated as a rounded card on a blue-violet gradient, in the vivid violet of reference screenshot 1 (`#7b3ff7`).
+
+**After**
+> The app fills the window with no outer margin, and the sidebar stays in view. Brand colour is Iris (`#6366f1` to `#4338ca`), with column and priority colours unchanged.
+
+**Why:** I compared five palettes (Violet, Iris, Ocean, Lagoon, Plum) on the real layout. Iris keeps the purple family of the reference but is calmer over long sessions, and white button text passes 4.5:1. The floating card wasted screen space on a tool used all day.

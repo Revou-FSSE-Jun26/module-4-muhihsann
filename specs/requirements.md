@@ -32,7 +32,7 @@ Roles and non-functional requirements are defined in `project-brief.md`.
 **User story:** As a user, I want my session handled safely so that nobody else sees my data.
 
 **Acceptance criteria**
-1. WHEN an unauthenticated user opens `/`, `/boards/[id]`, `/my-tasks`, or `/profile` THE SYSTEM SHALL redirect to `/login`.
+1. WHEN an unauthenticated user opens `/`, `/boards/[id]`, `/my-tasks`, `/profile`, `/activity`, `/calendar`, `/notes`, `/companies`, `/help`, or `/settings` THE SYSTEM SHALL redirect to `/login`.
 2. WHEN a user clicks Logout THE SYSTEM SHALL clear the token and redirect to `/login`, and protected pages SHALL redirect to `/login` afterwards.
 3. WHEN any API call returns 401 THE SYSTEM SHALL log the user out and redirect to `/login`.
 4. WHEN a request without a valid token reaches any API route other than register, login, or health THE SYSTEM SHALL return 401 with `{ "error": ... }`.
@@ -62,26 +62,26 @@ Roles and non-functional requirements are defined in `project-brief.md`.
 
 ## R6. Column management
 
-**User story:** As a board member, I want to add, rename, reorder, and remove columns so that the board matches my workflow.
+**User story:** As a board administrator, I want to add, rename, reorder, and remove columns so that the board matches my team's workflow.
 
 **Acceptance criteria**
-1. WHEN a member sends a name to `POST /api/boards/<id>/columns` THE SYSTEM SHALL create the column at the end of the board (`order` = current maximum + 1024, or 1024 for the first column) and return 201.
-2. WHEN a member sends a new name to `PATCH /api/columns/<id>` THE SYSTEM SHALL update it and return 200.
-3. WHEN a member calls `DELETE /api/columns/<id>` THE SYSTEM SHALL soft-delete the column and its cards and return 200.
-4. WHEN a member sends a list of `{ id, order }` pairs with positive float orders to `PATCH /api/boards/<id>/columns/reorder` THE SYSTEM SHALL save the new orders and return the columns sorted by `order`.
+1. WHEN an admin sends a name to `POST /api/boards/<id>/columns` THE SYSTEM SHALL create the column at the end of the board (`order` = current maximum + 1024, or 1024 for the first column) and return 201.
+2. WHEN an admin sends a new name to `PATCH /api/columns/<id>` THE SYSTEM SHALL update it and return 200.
+3. WHEN an admin calls `DELETE /api/columns/<id>` THE SYSTEM SHALL soft-delete the column and its cards and return 200.
+4. WHEN an admin sends a list of `{ id, order }` pairs with positive float orders to `PATCH /api/boards/<id>/columns/reorder` THE SYSTEM SHALL save the new orders and return the columns sorted by `order`.
 5. WHEN a reorder request contains a column from another board or a non-positive order THE SYSTEM SHALL return 400.
-6. WHEN a member uses the add-column form on `/boards/[id]` THE SYSTEM SHALL show the new column without a full page reload.
+6. WHEN an admin uses the add-column form on `/boards/[id]` THE SYSTEM SHALL show the new column without a full page reload.
 
 ## R7. Card management
 
 **User story:** As a board member, I want to create and edit cards so that each piece of work is tracked.
 
 **Acceptance criteria**
-1. WHEN a member sends a title to `POST /api/columns/<id>/cards` THE SYSTEM SHALL create the card at the end of the column (`order` = current maximum + 1024, or 1024 for the first card) and return 201. Optional fields are description, priority (`low`, `medium`, `high`, default `medium`), and assignee.
-2. WHEN a member sends changes to `PATCH /api/cards/<id>` THE SYSTEM SHALL update title, description, priority, assignee, or completion and return 200.
+1. WHEN a member sends a title to `POST /api/columns/<id>/cards` THE SYSTEM SHALL create the card at the end of the column (`order` = current maximum + 1024, or 1024 for the first card) and return 201. Optional fields are description, priority (`low`, `medium`, `high`, `urgent`, default `medium`), due date, and assignee. Admins and Users may both create cards (R19.2).
+2. WHEN an admin sends changes to `PATCH /api/cards/<id>` THE SYSTEM SHALL update title, description, priority, due date, assignee, or completion and return 200.
 3. WHEN a card is marked complete THE SYSTEM SHALL set `completed_at` to the current time, and WHEN it is marked incomplete THE SYSTEM SHALL clear it.
 4. WHEN the assignee is not a member of the board THE SYSTEM SHALL return 400.
-5. WHEN a member calls `DELETE /api/cards/<id>` THE SYSTEM SHALL soft-delete the card and return 200.
+5. WHEN an admin calls `DELETE /api/cards/<id>` THE SYSTEM SHALL soft-delete the card and return 200.
 6. WHEN a card is shown on the board THE SYSTEM SHALL show its priority with a colored `BaseBadge` that also contains the priority text.
 
 ## R8. Moving cards (drag-and-drop)
@@ -204,5 +204,152 @@ Roles and non-functional requirements are defined in `project-brief.md`.
 **Acceptance criteria**
 1. THE SYSTEM SHALL provide `BaseButton` with `primary`, `secondary`, and `destructive` variants, and all pages including My Tasks and Profile SHALL use it for buttons.
 2. THE SYSTEM SHALL provide `BaseBadge` with color variants.
-3. THE SYSTEM SHALL provide `BaseModal`, and every form (create board, add column, add card, add member) and `CardDetailModal` SHALL render inside it.
+3. THE SYSTEM SHALL provide `BaseModal`, and every form (create board, add column, add card, add member, note, company), the search palette, and `CardDetailModal` SHALL render inside it. Profile and Settings are full pages, not modals.
 4. WHEN a `BaseModal` is open THE SYSTEM SHALL trap focus, close on Escape, and expose `role="dialog"` with a labelled title.
+
+## R19. Board roles: Admin and User
+
+**User story:** As a board administrator, I want people on my board to add and move work without being able to change or remove it, so that the board stays under control.
+
+**Acceptance criteria**
+1. THE SYSTEM SHALL give every board membership one of two roles: `admin`, shown as "Admin", or `member`, shown as "User". The board's creator is an Admin.
+2. WHEN a User creates a card (`POST /api/columns/<id>/cards`) or moves one (`PATCH /api/cards/<id>/position`) THE SYSTEM SHALL allow it.
+3. WHEN a User edits card details (`PATCH /api/cards/<id>`) or deletes a card (`DELETE /api/cards/<id>`) THE SYSTEM SHALL return 403.
+4. WHEN a User creates, renames, recolours, reorders, or deletes a column THE SYSTEM SHALL return 403.
+5. WHEN an Admin performs any card, column, board, member, or analytics action THE SYSTEM SHALL allow it.
+6. THE SYSTEM SHALL let every member comment and log time, and SHALL keep editing and deleting a comment limited to its author for both roles (R9.7).
+7. WHEN a User opens a board THE SYSTEM SHALL hide the controls they cannot use (column menus, the add-column button, the card delete button) and show card fields read-only in `CardDetailModal`, except Status, comments, and Log time.
+
+## R20. Card numbers, due dates, priority, and column colours
+
+**User story:** As a board member, I want each card to carry a short code, a due date, and a clear priority so that the team can refer to it and plan around it.
+
+**Acceptance criteria**
+1. WHEN a board is created THE SYSTEM SHALL set its `key` to the first three letters of the first word of its name in capitals (for example "Website Redesign" gives `WEB`), padded with `X` when the word is shorter. An Admin MAY change the key to 2–5 letters A–Z with `PATCH /api/boards/<id>`.
+2. WHEN a card is created THE SYSTEM SHALL give it the next number on its board, starting at 1 and never reused, and return `code` as `<key>-<number>` (for example `WEB-145`).
+3. THE SYSTEM SHALL accept priority `low`, `medium`, `high`, or `urgent`, and return 400 for any other value.
+4. THE SYSTEM SHALL accept an optional `due_date` in `YYYY-MM-DD` form when a card is created or updated, and return 400 for an invalid date.
+5. WHEN `GET /api/boards/<id>` returns cards THE SYSTEM SHALL include each card's `comment_count` without adding a query per card (NFR-2).
+6. WHEN a card is shown on the board THE SYSTEM SHALL show its code, priority badge, due date (in red when past due and not completed), assignee avatar, comment count, and created date.
+7. WHEN a column is created THE SYSTEM SHALL give it the next colour in the order `gray`, `pink`, `green`, `peach`, `blue`, `violet`. An Admin MAY change it with `PATCH /api/columns/<id>`, and the column's header pill SHALL use that colour.
+
+## R21. Time tracking
+
+**User story:** As a board member, I want to log the time I spend on a card so that the team can see where the week went.
+
+**Acceptance criteria**
+1. WHEN a board member sends `minutes` (a whole number from 1 to 1440) and an optional `note` to `POST /api/cards/<id>/time` THE SYSTEM SHALL record a time entry for them on that card and return 201.
+2. WHEN `minutes` is missing, not a whole number, or outside 1–1440 THE SYSTEM SHALL return 400, and WHEN the user is not a board member THE SYSTEM SHALL return 403.
+3. WHEN a member calls `GET /api/cards/<id>/time` THE SYSTEM SHALL return the card's entries newest first with author names, plus `total_minutes` and `my_week_minutes`.
+4. WHEN a member opens `CardDetailModal` THE SYSTEM SHALL show a Log time field and the minutes they logged on that card this week.
+
+## R22. Dashboard statistics
+
+**User story:** As a user, I want a quick summary of my workload when I open the app so that I know where things stand.
+
+**Acceptance criteria**
+1. WHEN a user calls `GET /api/users/me/stats` THE SYSTEM SHALL return `active_users` (distinct members of their boards, themselves included), `active_projects` (their active boards), `total_tasks` (active cards on those boards), `pending_tasks` (those cards without `completed_at`), and `time_tracked_week_minutes` (their own time entries since Monday 00:00 UTC).
+2. THE SYSTEM SHALL compute the statistics with SQL aggregates in a fixed number of queries, whatever the number of boards and cards (DB-11).
+3. WHEN a user opens `/` or `/boards/[id]` THE SYSTEM SHALL show the five values as stat cards, each with a View Details link: Active Users to `/activity`, Active Projects to the boards list on `/`, Number of Tasks, Pending Tasks, and Time Tracked to `/my-tasks`.
+
+## R23. Activity feed
+
+**User story:** As a board member, I want to see what changed on my boards so that I can catch up quickly.
+
+**Acceptance criteria**
+1. WHEN a card is created, moved to another column, or completed, a comment is added, or a member is added to a board, THE SYSTEM SHALL record an activity with the actor, board, card (if any), type, and time.
+2. WHEN a user calls `GET /api/activity?page=&per_page=` THE SYSTEM SHALL return activities on boards they belong to, newest first, with the same pagination rules and 400 errors as notifications (R10.2, R10.3).
+3. WHEN a user opens `/activity` THE SYSTEM SHALL list activities grouped by day, and the sidebar's Recent Activities SHALL show the newest three.
+
+## R24. Calendar
+
+**User story:** As a board member, I want to see due dates on a calendar so that I can plan the month.
+
+**Acceptance criteria**
+1. WHEN a user calls `GET /api/calendar?from=&to=` with dates in `YYYY-MM-DD` form at most 62 days apart THE SYSTEM SHALL return active cards due in that range on boards they belong to, each with board name, column name, and column colour. An optional `board_id` limits the result to one board.
+2. WHEN `from` or `to` is missing or invalid, `to` is before `from`, or the range is longer than 62 days THE SYSTEM SHALL return 400, and WHEN `board_id` is a board they are not a member of THE SYSTEM SHALL return 403.
+3. WHEN a user opens `/calendar`, or the Calendar tab on `/boards/[id]`, THE SYSTEM SHALL show a Monday-first month grid with cards as chips on their due dates, today highlighted, Previous, Next, and Today controls, and a list of the selected day's cards.
+
+## R25. Timeline view
+
+**User story:** As a board member, I want a timeline of a board's cards so that I can see how work overlaps.
+
+**Acceptance criteria**
+1. WHEN a user opens the Timeline tab on `/boards/[id]` THE SYSTEM SHALL show one row per card with a bar from its created date to its due date, coloured by its column, and a marker for today.
+2. WHEN a card has no due date THE SYSTEM SHALL show it with the label "No due date" instead of a bar.
+
+## R26. Notes
+
+**User story:** As a board member, I want to keep free-form notes on a board so that decisions and context are not lost.
+
+**Acceptance criteria**
+1. WHEN a board member calls `GET /api/boards/<id>/notes` THE SYSTEM SHALL return the board's active notes, newest first, with author names.
+2. WHEN a board member sends a `title` (1–200 characters) and `content` (up to 20 000 characters) to `POST /api/boards/<id>/notes` THE SYSTEM SHALL create the note and return 201, and SHALL return 400 for invalid fields.
+3. WHEN the note's author or a board Admin calls `PATCH` or `DELETE /api/notes/<id>` THE SYSTEM SHALL update or soft-delete the note, and WHEN anyone else does THE SYSTEM SHALL return 403.
+4. WHEN a user opens `/notes` THE SYSTEM SHALL let them pick a board, read its notes, and create or edit notes in `BaseModal`.
+
+## R27. Companies
+
+**User story:** As a user who works for several clients, I want to group my boards by company so that each client's work is together.
+
+**Acceptance criteria**
+1. WHEN a user sends a `name` (1–100 characters) to `POST /api/companies` THE SYSTEM SHALL create a company they own and return 201.
+2. WHEN a user calls `GET /api/companies` THE SYSTEM SHALL return the companies they own, each with the linked boards they belong to.
+3. WHEN the owner calls `PATCH` or `DELETE /api/companies/<id>` THE SYSTEM SHALL rename or soft-delete the company, and deleting SHALL unlink its boards. WHEN anyone else does THE SYSTEM SHALL return 403.
+4. WHEN a board Admin sends `company_id` to `PATCH /api/boards/<id>` THE SYSTEM SHALL link the board to that company if they own it, accept `null` to unlink, and return 400 otherwise.
+5. WHEN a user opens `/companies` THE SYSTEM SHALL list their companies with linked boards, and let them create, rename, and delete companies in `BaseModal`.
+
+## R28. Help Center
+
+**User story:** As a new user, I want a help page so that I can learn the app without asking someone.
+
+**Acceptance criteria**
+1. WHEN a user opens `/help` THE SYSTEM SHALL show sections for getting started, board roles (Admin and User), keyboard shortcuts, and contact.
+
+## R29. Settings and password change
+
+**User story:** As a user, I want to change my password so that I can keep my account secure.
+
+**Acceptance criteria**
+1. WHEN a user sends `current_password` and `new_password` (at least 8 characters) to `PATCH /api/users/me/password` and the current password is correct THE SYSTEM SHALL store the new password hash and return 200.
+2. WHEN the current password is wrong THE SYSTEM SHALL return 400 with a `current_password` field error, and WHEN the new password is too short or equal to the current one THE SYSTEM SHALL return 400.
+3. WHEN a user opens `/settings` THE SYSTEM SHALL show a change-password form with current, new, and confirm fields, check on the client that new and confirm match, and show a success toast.
+
+## R30. Global search
+
+**User story:** As a user, I want one search box for everything so that I can jump to any board or card.
+
+**Acceptance criteria**
+1. WHEN a user calls `GET /api/search?q=` with 2–100 characters THE SYSTEM SHALL return up to 20 results: boards whose name matches and cards whose title or code matches, case-insensitive, on boards they belong to.
+2. WHEN `q` is missing, shorter than 2 characters, or longer than 100 THE SYSTEM SHALL return 400.
+3. WHEN a user presses Ctrl+K (⌘K on macOS) or clicks Search in the sidebar THE SYSTEM SHALL open a search palette in `BaseModal` that queries 300 ms after the last keystroke and opens the chosen board or card.
+
+## R31. Priority filter
+
+**User story:** As a board member, I want to filter cards by priority so that I can focus on what matters now.
+
+**Acceptance criteria**
+1. WHEN a user selects one or more priorities in the board's Filter menu THE SYSTEM SHALL show only cards with those priorities, combined with any search text (R14), and show "No cards match" when none do.
+2. WHILE a search or filter is active THE SYSTEM SHALL turn off dragging and tell the user to clear it to move cards.
+
+## R32. Navigation shell
+
+**User story:** As a user, I want every part of the app one click away so that I never get lost.
+
+**Acceptance criteria**
+1. THE SYSTEM SHALL show a sidebar with the workspace name, Search, Overview, Activity, Task (the board opened most recently), Calendar, Notes, Companies, More (opening My Tasks and Profile), Recent Activities, Group Collections (the user's boards, with a New board button), Help Center, Settings, and a user menu with Profile, Settings, and Log out.
+2. WHEN the screen is narrower than 860 px THE SYSTEM SHALL hide the sidebar behind a menu button and open it as a sliding drawer.
+3. THE SYSTEM SHALL show a top bar with breadcrumbs, board member avatars, `NotificationBell`, a Help button, and a Create Task button that opens the add-card form.
+4. THE SYSTEM SHALL fill the browser window with no outer margin, and keep the sidebar in view while the page scrolls.
+
+## R33. Theme and motion
+
+**User story:** As a user, I want the board to feel smooth and calm so that moving work around is pleasant.
+
+**Acceptance criteria**
+1. THE SYSTEM SHALL use the Iris colour scheme for brand colour (buttons, the active menu item, focus rings, today markers). Column and priority colours stay fixed (R20).
+2. WHEN a user drags a card THE SYSTEM SHALL lift it with a tilt of at most 5° and a shadow, show a dashed placeholder where it will land, slide the other cards out of the way, and tint the target column.
+3. WHEN a card's status is changed in `CardDetailModal` THE SYSTEM SHALL animate the card from its old column to the new one.
+4. WHEN a move fails THE SYSTEM SHALL animate the card back to its original place and shake it once, in addition to the toast (R8.5).
+5. WHEN a column's card count changes THE SYSTEM SHALL briefly scale the count, and WHEN a card is created THE SYSTEM SHALL slide it in.
+6. WHEN the user's system asks for reduced motion THE SYSTEM SHALL skip these animations.

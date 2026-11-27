@@ -4,6 +4,8 @@ Each task names the files it creates, the acceptance criteria it satisfies (from
 
 Order of work: backend foundation → each blueprint with its tests → first deploy → frontend foundation → pages → E2E → final deploy → documentation. I deploy the API early (task 11) so CORS, environment, and PostgreSQL SSL problems show up before the frontend depends on them.
 
+Round 8 (2026-11-13) added Phase B2 (tasks 38–47, built right after Phase B) and Phase D2 (tasks 48–61, built together with Phases C and D).
+
 Legend: `[ ]` not started, `[x]` done.
 
 ---
@@ -94,6 +96,67 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 14.1 `GET /api/boards/<id>/analytics`: admin only. `cards_per_column` (outer join), `completed_this_week`, `member_activity`, all computed with joins and `group_by` in `service.py` · ACs: R11.1, R11.2, R11.3, R11.4, R11.5 · Design: 5.9 · Guidelines: DB-11, BE-09
   - [x] 14.2 `backend/tests/test_analytics.py`: an empty column counts 0, a deleted card is excluded, a card completed last week is excluded, member counts are correct, 403 for a non-admin
 
+## Phase B2: Backend additions (round 8)
+
+- [ ] **38. Board roles: Admin and User**
+  - `PATCH /api/cards/<id>`, `DELETE /api/cards/<id>`, and all four column routes require `admin`. Creating and moving cards, comments, and time entries stay open to every member.
+  - Update `test_cards.py` and `test_columns.py`: a User gets 403 on card edit, card delete, and every column route, and can still create and move cards.
+  - ACs: R19.1, R19.2, R19.3, R19.4, R19.5, R19.6, R6.1, R6.2, R6.3, R6.4, R7.2, R7.5 · Design: 5.11 · Guidelines: BE-09, BE-15
+
+- [ ] **39. Card numbers, due dates, Urgent, column colours, comment count**
+  - Migration "add card details": `boards.key`, `boards.card_seq`, `columns.color`, `cards.number`, `cards.due_date`, and the priority check with `urgent`. Existing rows are backfilled in the migration.
+  - Card numbers follow DB-14. `comment_count` in `GET /api/boards/<id>` comes from one grouped query.
+  - Tests: key from name, numbers 1, 2, 3 and not reused after a delete, `urgent` accepted, bad `due_date` gives 400, colours in order, comment count, board view still a fixed query count.
+  - ACs: R20.1, R20.2, R20.3, R20.4, R20.5, R20.7 · Design: 3.3, 3.4, 5.12 · Guidelines: DB-08, DB-10, DB-12, DB-14
+
+- [ ] **40. Time tracking** (cards blueprint)
+  - [ ] 40.1 `POST /api/cards/<id>/time`, with a migration for `time_entries` · ACs: R21.1, R21.2
+  - [ ] 40.2 `GET /api/cards/<id>/time` · ACs: R21.3
+  - [ ] 40.3 `backend/tests/test_time.py`
+  - Design: 3.4, 5.12 · Guidelines: BE-06, DB-08
+
+- [ ] **41. Dashboard statistics** (users blueprint)
+  - [ ] 41.1 `GET /api/users/me/stats` · ACs: R22.1, R22.2 · Guidelines: DB-11
+  - [ ] 41.2 `backend/tests/test_stats.py`, including a fixed query count
+
+- [ ] **42. Activity blueprint** (`app/blueprints/activity/`)
+  - [ ] 42.1 `activities` table and `record_activity()`, called from the card, comment, and member services · ACs: R23.1
+  - [ ] 42.2 `GET /api/activity` · ACs: R23.2
+  - [ ] 42.3 `backend/tests/test_activity.py`
+  - Design: 5.14 · Guidelines: BE-01, BE-11
+
+- [ ] **43. Calendar query** (cards blueprint)
+  - [ ] 43.1 `GET /api/calendar` · ACs: R24.1, R24.2
+  - [ ] 43.2 `backend/tests/test_calendar.py`
+  - Design: 5.12
+
+- [ ] **44. Notes blueprint** (`app/blueprints/notes/`)
+  - [ ] 44.1 `GET /api/boards/<id>/notes` · ACs: R26.1
+  - [ ] 44.2 `POST /api/boards/<id>/notes` · ACs: R26.2
+  - [ ] 44.3 `PATCH /api/notes/<id>` · ACs: R26.3
+  - [ ] 44.4 `DELETE /api/notes/<id>` · ACs: R26.3
+  - [ ] 44.5 `backend/tests/test_notes.py`
+  - Design: 5.15 · Guidelines: BE-01, BE-09
+
+- [ ] **45. Companies blueprint** (`app/blueprints/companies/`)
+  - [ ] 45.1 `GET /api/companies` · ACs: R27.2
+  - [ ] 45.2 `POST /api/companies` · ACs: R27.1
+  - [ ] 45.3 `PATCH /api/companies/<id>` · ACs: R27.3
+  - [ ] 45.4 `DELETE /api/companies/<id>` · ACs: R27.3
+  - [ ] 45.5 `company_id` on `PATCH /api/boards/<id>` · ACs: R27.4
+  - [ ] 45.6 `backend/tests/test_companies.py`
+  - Design: 5.16 · Guidelines: BE-01, DB-06
+
+- [ ] **46. Password change** (users blueprint)
+  - [ ] 46.1 `PATCH /api/users/me/password` · ACs: R29.1, R29.2
+  - [ ] 46.2 tests in `backend/tests/test_users.py`
+  - Design: 5.13 · Guidelines: BE-10, DB-09
+
+- [ ] **47. Search blueprint** (`app/blueprints/search/`)
+  - [ ] 47.1 `GET /api/search` · ACs: R30.1, R30.2
+  - [ ] 47.2 `backend/tests/test_search.py`
+  - Design: 5.17 · Guidelines: BE-01, DB-05
+
 ## Phase C: Frontend foundation
 
 - [ ] **15. Next.js project skeleton**
@@ -163,6 +226,53 @@ Legend: `[ ]` not started, `[x]` done.
 - [ ] **27. `/profile` page** (`app/profile/page.tsx`, `components/profile/ProfileForm.tsx`)
   - Controlled inputs pre-filled from `AuthContext`, `PATCH /api/users/me`, update context, toast, buttons via `BaseButton`.
   - ACs: R15.2, R15.5, R18.1 · Design: 6.1 · Guidelines: FE-05, FE-07
+
+## Phase D2: Frontend additions (round 8)
+
+- [ ] **48. Iris theme and icons**
+  - Files: `tailwind.config.ts` (`brand` scale, `bg-brand-gradient`), `lib/theme.ts` (`columnTone`, `priorityTone`), `components/shared/IconTile.tsx`, the `lucide-react` package.
+  - ACs: R33.1 · Design: 6.9 · Guidelines: FE-17, FE-19
+
+- [ ] **49. App shell**
+  - Files: `components/layout/Sidebar.tsx` (with the drawer below 860 px), `components/layout/Header.tsx`, `app/layout.tsx` (full-viewport layout).
+  - ACs: R32.1, R32.2, R32.3, R32.4 · Design: 6.8 · Guidelines: FE-12, FE-13
+
+- [ ] **50. Stat cards** (`components/dashboard/StatCards.tsx` on `/` and `/boards/[id]`)
+  - ACs: R22.3 · Design: 6.8 · Guidelines: FE-02, FE-19
+
+- [ ] **51. Kanban visuals, motion, and role-aware controls**
+  - Files: `CardItem.tsx`, `KanbanColumn.tsx`, `hooks/useDragAndDrop.ts` (FLIP and ghost), `hooks/usePrefersReducedMotion.ts`, `lib/permissions.ts`.
+  - ACs: R19.7, R20.6, R20.7, R33.2, R33.3, R33.4, R33.5, R33.6 · Design: 6.10, 6.11 · Guidelines: FE-09, FE-18, FE-20
+
+- [ ] **52. Board toolbar: view tabs and Filter** (`BoardViewTabs.tsx`, `PriorityFilter.tsx`)
+  - ACs: R31.1, R31.2 · Design: 6.11 · Guidelines: FE-11
+
+- [ ] **53. Timeline tab** (`components/boards/TimelineView.tsx`)
+  - ACs: R25.1, R25.2 · Design: 6.11
+
+- [ ] **54. Calendar page and tab** (`app/calendar/page.tsx`, `components/calendar/MonthCalendar.tsx`)
+  - ACs: R24.3 · Design: 6.1, 6.11
+
+- [ ] **55. Activity page and Recent Activities** (`app/activity/page.tsx`, `components/activity/ActivityList.tsx`)
+  - ACs: R23.3 · Design: 6.1, 6.8 · Guidelines: FE-02
+
+- [ ] **56. Notes page** (`app/notes/page.tsx`, `NoteList.tsx`, `NoteForm.tsx`)
+  - ACs: R26.4 · Design: 6.1 · Guidelines: FE-06, FE-07
+
+- [ ] **57. Companies page** (`app/companies/page.tsx`, `CompanyList.tsx`, `CompanyForm.tsx`)
+  - ACs: R27.5 · Design: 6.1 · Guidelines: FE-06, FE-07
+
+- [ ] **58. Help page** (`app/help/page.tsx`)
+  - ACs: R28.1 · Design: 6.1
+
+- [ ] **59. Settings page** (`app/settings/page.tsx`, `PasswordForm.tsx`)
+  - ACs: R29.3 · Design: 6.1 · Guidelines: FE-05, FE-07
+
+- [ ] **60. Search palette** (`components/layout/SearchPalette.tsx`, Ctrl+K)
+  - ACs: R30.3 · Design: 6.8 · Guidelines: FE-06, FE-11
+
+- [ ] **61. CardDetailModal additions**: due date, Log time, and read-only fields for Users
+  - ACs: R21.4, R19.7 · Design: 6.11 · Guidelines: FE-06, FE-20
 
 ## Phase E: End-to-end tests and deployment
 
@@ -242,6 +352,21 @@ Legend: `[ ]` not started, `[x]` done.
 | `GET /api/notifications` | 13.1 |
 | `PATCH /api/notifications/<id>/read` | 13.2 |
 | `GET /api/boards/<id>/analytics` | 14.1 |
+| `GET /api/calendar` | 43.1 |
+| `POST /api/cards/<id>/time` | 40.1 |
+| `GET /api/cards/<id>/time` | 40.2 |
+| `GET /api/users/me/stats` | 41.1 |
+| `PATCH /api/users/me/password` | 46.1 |
+| `GET /api/activity` | 42.2 |
+| `GET /api/boards/<id>/notes` | 44.1 |
+| `POST /api/boards/<id>/notes` | 44.2 |
+| `PATCH /api/notes/<id>` | 44.3 |
+| `DELETE /api/notes/<id>` | 44.4 |
+| `GET /api/companies` | 45.1 |
+| `POST /api/companies` | 45.2 |
+| `PATCH /api/companies/<id>` | 45.3 |
+| `DELETE /api/companies/<id>` | 45.4 |
+| `GET /api/search` | 47.1 |
 
 ### Every page has a task
 
@@ -254,3 +379,9 @@ Legend: `[ ]` not started, `[x]` done.
 | `CardDetailModal` | 24 |
 | `/my-tasks` | 26 |
 | `/profile` | 27 |
+| `/activity` | 55 |
+| `/calendar` | 54 |
+| `/notes` | 56 |
+| `/companies` | 57 |
+| `/help` | 58 |
+| `/settings` | 59 |

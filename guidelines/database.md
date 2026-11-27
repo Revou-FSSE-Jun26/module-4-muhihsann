@@ -229,3 +229,20 @@ SQLALCHEMY_DATABASE_URI = os.environ["DATABASE_URL"]            # postgres on Ra
 # tests/conftest.py
 SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
 ```
+
+---
+
+## DB-14: Per-board sequence numbers come from an atomic counter
+
+**Rule:** A per-board counter, such as the card number in `WEB-145`, lives in a column on the board (`boards.card_seq`). Take the next value with one atomic `UPDATE boards SET card_seq = card_seq + 1 WHERE id = :id` and read it back, inside the same transaction that inserts the card. Never compute `max(number) + 1`.
+
+**Rationale:** With `max + 1`, two cards created at the same moment get the same number. In PostgreSQL the `UPDATE` locks the board row until the transaction ends, so cards on one board are numbered in order. Numbers are never reused after a card is deleted, so an old code always points to the same card.
+
+**Example:**
+```python
+db.session.execute(
+    update(Board).where(Board.id == board_id).values(card_seq=Board.card_seq + 1)
+)
+number = db.session.execute(select(Board.card_seq).where(Board.id == board_id)).scalar_one()
+card = Card(column_id=column.id, number=number, title=data["title"], ...)
+```

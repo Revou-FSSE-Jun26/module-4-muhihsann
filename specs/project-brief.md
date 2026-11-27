@@ -10,8 +10,8 @@ I am building RevoTask as two deployed services: a Flask REST API backed by Post
 
 | Role | Who | What they can do |
 |---|---|---|
-| **Board member** | Any registered user added to a board | View the board. Create, rename, reorder, and delete columns. Create, edit, move, and delete cards. Comment on cards and edit or delete their own comments. See their assigned cards in My Tasks. Receive notifications. |
-| **Board administrator** | The user who created the board, or a member promoted by an admin | Everything a member can do, plus: rename and delete the board, add and remove members, change member roles, and view board analytics. |
+| **Board member** (shown as **User**) | Any registered user added to a board | View the board. Create cards and move them between columns. Comment on cards and edit or delete their own comments. Log time. Write board notes. See their assigned cards in My Tasks. Receive notifications. Cannot edit card details, delete cards, or change columns. |
+| **Board administrator** (shown as **Admin**) | The user who created the board, or a User promoted by an Admin | Full access: everything a User can do, plus edit and delete cards, create, rename, recolour, reorder, and delete columns, rename and delete the board, add and remove members, change roles, view board analytics, and delete other people's notes. |
 
 Roles are per board. The same user can be admin on one board and member on another.
 
@@ -29,6 +29,13 @@ Roles are per board. The same user can be admin on one board and member on anoth
 10. **Profile.** Users update their name and email.
 11. **Analytics.** Admins see cards per column, cards completed this week, and per-member activity.
 12. **Membership.** Admins add members by email, remove them, and change their role.
+13. **Roles.** Admins have full access. Users can add and move cards, but cannot edit card details, delete cards, or change columns.
+14. **Card details.** Cards carry a code such as WEB-145, a due date, an Urgent priority, and a comment count.
+15. **Time tracking.** Members log minutes on cards, and the dashboard shows time tracked this week.
+16. **Dashboard statistics.** Active users, active projects, number of tasks, pending tasks, and time tracked.
+17. **Activity, Calendar, and Timeline.** An activity feed, a month calendar of due dates, and a timeline of each board.
+18. **Notes and Companies.** Board notes, and client companies that boards can be grouped under.
+19. **Search, Help, and Settings.** Ctrl+K search across boards and cards, a Help Center, and a Settings page to change your password.
 
 ## Tech stack
 
@@ -56,5 +63,5 @@ Roles are per board. The same user can be admin on one board and member on anoth
 
 - Real-time updates over WebSockets (polling is used instead).
 - File attachments on cards.
-- Password reset and password change.
+- Password reset by email. Changing a known password is in scope (R29).
 - Email delivery of notifications.
