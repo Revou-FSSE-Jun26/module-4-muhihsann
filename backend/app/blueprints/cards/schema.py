@@ -28,6 +28,7 @@ class CardCreateSchema(Schema):
     title = fields.String(required=True, validate=TITLE)
     description = fields.String(load_default=None, allow_none=True, validate=DESCRIPTION)
     priority = fields.String(load_default="medium", validate=validate.OneOf(PRIORITIES))
+    due_date = fields.Date(load_default=None, allow_none=True)  # YYYY-MM-DD (R20.4)
     assignee_id = fields.UUID(load_default=None, allow_none=True)
 
     @pre_load
@@ -42,6 +43,7 @@ class CardUpdateSchema(Schema):
     title = fields.String(validate=TITLE)
     description = fields.String(allow_none=True, validate=DESCRIPTION)
     priority = fields.String(validate=validate.OneOf(PRIORITIES))
+    due_date = fields.Date(allow_none=True)  # null clears the due date
     assignee_id = fields.UUID(allow_none=True)  # null unassigns
     is_completed = fields.Boolean()
 
@@ -85,9 +87,13 @@ class UserRefSchema(Schema):
 class CardSchema(Schema):
     id = fields.String(dump_only=True)
     column_id = fields.String(dump_only=True)
+    number = fields.Integer(dump_only=True)
+    code = fields.String(dump_only=True)  # e.g. WEB-145 (R20.2)
     title = fields.String(dump_only=True)
     description = fields.String(dump_only=True, allow_none=True)
     priority = fields.String(dump_only=True)
+    due_date = fields.Date(dump_only=True, allow_none=True)
+    comment_count = fields.Integer(dump_only=True)
     assignee = fields.Nested(UserRefSchema, dump_only=True, allow_none=True)
     created_by = fields.String(dump_only=True)
     completed_at = fields.DateTime(dump_only=True, allow_none=True)

@@ -2,12 +2,13 @@
 
 Any board member may create and move cards. Editing details and deleting need Admin (BE-09).
 """
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import contains_eager, selectinload
 
 from app.blueprints.notifications.service import notify
 from app.errors import BadRequestError
 from app.extensions import db
 from app.models import CARD_ASSIGNED, Board, BoardColumn, BoardMember, Card, User, utcnow
+from app.utils.counts import attach_comment_counts
 from app.utils.ordering import has_collision, next_order, rebalance
 from app.utils.permissions import (
     get_membership,
@@ -37,7 +38,7 @@ def list_my_cards(user_id):
 
     Returns [(card, board_id, board_name, column_name)] sorted by board, then column, then card.
     """
-    return (
+    rows = (
         Card.active()
         .join(BoardColumn, BoardColumn.id == Card.column_id)
         .join(Board, Board.id == BoardColumn.board_id)
@@ -49,11 +50,15 @@ def list_my_cards(user_id):
             BoardMember.user_id == user_id,
             BoardMember.deleted_at.is_(None),
         )
-        .options(selectinload(Card.assignee))
+        # The joined column and board fill card.column and card.column.board, so card.code
+        # needs no extra query per card.
+        .options(selectinload(Card.assignee), contains_eager(Card.column).contains_eager(BoardColumn.board))
         .add_columns(Board.id, Board.name, BoardColumn.name)
         .order_by(Board.name, BoardColumn.order, Card.order)
         .all()
     )
+    attach_comment_counts(row[0] for row in rows)
+    return rows
 
 
 # --- create / update / delete --------------------------------------------------
@@ -70,6 +75,7 @@ def create_card(column_id, user_id, data):
         title=data["title"],
         description=data["description"],
         priority=data["priority"],
+        due_date=data["due_date"],
         assignee_id=assignee_id,
         created_by=user_id,
         order=next_order(Card, column_id=column.id),
@@ -86,7 +92,7 @@ def update_card(card_id, user_id, data):
     """Edit card details. Admin only (R7.2, R19.3)."""
     card, column, _ = require_card_admin(card_id, user_id)
 
-    for field in ("title", "description", "priority"):
+    for field in ("title", "description", "priority", "due_date"):
         if field in data:
             setattr(card, field, data[field])
 

@@ -170,7 +170,7 @@ def test_get_board_query_count_does_not_grow_with_cards(app, client, auth_header
     assert res.status_code == 200
     assert sum(len(c["cards"]) for c in res.get_json()["data"]["columns"]) == 100
     assert len(large_queries) == len(small_queries)
-    assert len(large_queries) <= 6
+    assert len(large_queries) <= 7  # 6 for the board tree + 1 grouped comment count (design 5.12)
 
 
 # --- rename ---------------------------------------------------------------------

@@ -8,6 +8,7 @@ from app.blueprints.boards.schema import (
     BoardDetailSchema,
     BoardNameSchema,
     BoardSchema,
+    BoardUpdateSchema,
     MemberAddSchema,
     MemberRoleSchema,
     MemberSchema,
@@ -54,9 +55,9 @@ def get_board(board_id):
 
 @boards_bp.patch("/boards/<board_id>")
 @jwt_required()
-def rename_board(board_id):
-    data = BoardNameSchema().load(_body())
-    board, role = board_service.rename_board(board_id, current_user_id(), data["name"])
+def update_board(board_id):
+    data = BoardUpdateSchema().load(_body())
+    board, role = board_service.update_board(board_id, current_user_id(), data)
     return success(_board_out(board, role))
 
 

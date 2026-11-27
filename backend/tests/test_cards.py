@@ -66,7 +66,7 @@ def test_create_card_assignee_not_on_board_returns_400(client, auth_headers, col
 
 def test_create_card_validation_errors(client, auth_headers, column):
     assert create(client, column, auth_headers, title="   ").status_code == 400
-    assert create(client, column, auth_headers, priority="urgent").status_code == 400
+    assert create(client, column, auth_headers, priority="critical").status_code == 400  # R20.3
     assert create(client, column, auth_headers, assignee_id="not-a-uuid").status_code == 400
     assert create(client, column, auth_headers, order=5).status_code == 400
 

@@ -4,7 +4,12 @@ from flask_jwt_extended import jwt_required
 
 from app.blueprints.columns import columns_bp
 from app.blueprints.columns import service as column_service
-from app.blueprints.columns.schema import ColumnNameSchema, ColumnReorderSchema, ColumnSchema
+from app.blueprints.columns.schema import (
+    ColumnNameSchema,
+    ColumnReorderSchema,
+    ColumnSchema,
+    ColumnUpdateSchema,
+)
 from app.utils.auth import current_user_id
 from app.utils.responses import deleted, success
 
@@ -31,9 +36,9 @@ def reorder_columns(board_id):
 
 @columns_bp.patch("/columns/<column_id>")
 @jwt_required()
-def rename_column(column_id):
-    data = ColumnNameSchema().load(_body())
-    column = column_service.rename_column(column_id, current_user_id(), data["name"])
+def update_column(column_id):
+    data = ColumnUpdateSchema().load(_body())
+    column = column_service.update_column(column_id, current_user_id(), data)
     return success(ColumnSchema().dump(column))
 
 

@@ -103,7 +103,7 @@ Legend: `[ ]` not started, `[x]` done.
   - Update `test_cards.py` and `test_columns.py`: a User gets 403 on card edit, card delete, and every column route, and can still create and move cards.
   - ACs: R19.1, R19.2, R19.3, R19.4, R19.5, R19.6, R6.1, R6.2, R6.3, R6.4, R7.2, R7.5 · Design: 5.11 · Guidelines: BE-09, BE-15
 
-- [ ] **39. Card numbers, due dates, Urgent, column colours, comment count**
+- [x] **39. Card numbers, due dates, Urgent, column colours, comment count**
   - Migration "add card details": `boards.key`, `boards.card_seq`, `columns.color`, `cards.number`, `cards.due_date`, and the priority check with `urgent`. Existing rows are backfilled in the migration.
   - Card numbers follow DB-14. `comment_count` in `GET /api/boards/<id>` comes from one grouped query.
   - Tests: key from name, numbers 1, 2, 3 and not reused after a delete, `urgent` accepted, bad `due_date` gives 400, colours in order, comment count, board view still a fixed query count.

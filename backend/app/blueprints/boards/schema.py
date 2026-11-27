@@ -1,5 +1,5 @@
 """Board and membership schemas (BE-06, BE-07)."""
-from marshmallow import RAISE, Schema, fields, pre_load, validate
+from marshmallow import RAISE, Schema, ValidationError, fields, pre_load, validate, validates_schema
 
 from app.blueprints.columns.schema import ColumnWithCardsSchema
 from app.models import ROLES
@@ -29,6 +29,28 @@ class BoardNameSchema(Schema):
         return _strip(data, "name")
 
 
+class BoardUpdateSchema(Schema):
+    """PATCH /api/boards/<id>: name and/or key (R4.3, R20.1)."""
+
+    class Meta:
+        unknown = RAISE
+
+    name = fields.String(validate=validate.Length(min=1, max=100))
+    key = fields.String(validate=validate.Regexp(r"^[A-Z]{2,5}$", error="Use 2 to 5 letters, A to Z."))
+
+    @pre_load
+    def normalize(self, data, **kwargs):
+        data = _strip(data, "name", "key")
+        if isinstance(data, dict) and isinstance(data.get("key"), str):
+            data["key"] = data["key"].upper()
+        return data
+
+    @validates_schema
+    def require_one_field(self, data, **kwargs):
+        if not data:
+            raise ValidationError("Provide name or key to update.")
+
+
 class MemberAddSchema(Schema):
     class Meta:
         unknown = RAISE
@@ -56,6 +78,7 @@ class MemberRoleSchema(Schema):
 class BoardSchema(Schema):
     id = fields.String(dump_only=True)
     name = fields.String(dump_only=True)
+    key = fields.String(dump_only=True)
     owner_id = fields.String(dump_only=True)
     created_at = fields.DateTime(dump_only=True)
     updated_at = fields.DateTime(dump_only=True)

@@ -15,6 +15,7 @@ from app.models import (
     User,
     utcnow,
 )
+from app.utils.counts import attach_comment_counts
 from app.utils.permissions import require_admin, require_member
 
 
@@ -67,12 +68,19 @@ def get_board_detail(board_id, user_id):
         .execution_options(populate_existing=True)
         .one()
     )
+    attach_comment_counts(card for column in board.columns for card in column.cards)  # one query (R20.5)
     return board, membership.role
 
 
-def rename_board(board_id, user_id, name):
+def update_board(board_id, user_id, data):
+    """Rename the board and/or change its card-code key. Admin only (R4.3, R20.1).
+
+    Changing the key changes every card's code (WEB-12 -> WR-12) but never its number.
+    """
     board, membership = require_admin(board_id, user_id)
-    board.name = name
+    for field in ("name", "key"):
+        if field in data:
+            setattr(board, field, data[field])
     db.session.commit()
     return board, membership.role
 
