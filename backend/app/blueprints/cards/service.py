@@ -1,4 +1,7 @@
-"""Card logic (R7, R8, R13). Any board member may manage cards (BE-09)."""
+"""Card logic (R7, R8, R13, R19).
+
+Any board member may create and move cards. Editing details and deleting need Admin (BE-09).
+"""
 from sqlalchemy.orm import selectinload
 
 from app.blueprints.notifications.service import notify
@@ -6,7 +9,12 @@ from app.errors import BadRequestError
 from app.extensions import db
 from app.models import CARD_ASSIGNED, Board, BoardColumn, BoardMember, Card, User, utcnow
 from app.utils.ordering import has_collision, next_order, rebalance
-from app.utils.permissions import get_membership, require_card_member, require_column_member
+from app.utils.permissions import (
+    get_membership,
+    require_card_admin,
+    require_card_member,
+    require_column_member,
+)
 
 
 def _require_assignee_on_board(assignee_id, board_id):
@@ -75,7 +83,8 @@ def create_card(column_id, user_id, data):
 
 
 def update_card(card_id, user_id, data):
-    card, column, _ = require_card_member(card_id, user_id)
+    """Edit card details. Admin only (R7.2, R19.3)."""
+    card, column, _ = require_card_admin(card_id, user_id)
 
     for field in ("title", "description", "priority"):
         if field in data:
@@ -101,7 +110,8 @@ def update_card(card_id, user_id, data):
 
 
 def delete_card(card_id, user_id):
-    card, _, _ = require_card_member(card_id, user_id)
+    """Soft-delete a card. Admin only (R7.5, R19.3)."""
+    card, _, _ = require_card_admin(card_id, user_id)
     card.soft_delete()
     db.session.commit()
     return card.id

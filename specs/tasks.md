@@ -98,7 +98,7 @@ Legend: `[ ]` not started, `[x]` done.
 
 ## Phase B2: Backend additions (round 8)
 
-- [ ] **38. Board roles: Admin and User**
+- [x] **38. Board roles: Admin and User**
   - `PATCH /api/cards/<id>`, `DELETE /api/cards/<id>`, and all four column routes require `admin`. Creating and moving cards, comments, and time entries stay open to every member.
   - Update `test_cards.py` and `test_columns.py`: a User gets 403 on card edit, card delete, and every column route, and can still create and move cards.
   - ACs: R19.1, R19.2, R19.3, R19.4, R19.5, R19.6, R6.1, R6.2, R6.3, R6.4, R7.2, R7.5 · Design: 5.11 · Guidelines: BE-09, BE-15

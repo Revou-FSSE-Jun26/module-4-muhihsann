@@ -31,10 +31,11 @@ def test_create_column_ignores_deleted_columns_for_order(client, auth_headers, b
     assert create(client, board, auth_headers).get_json()["data"]["order"] == STEP
 
 
-def test_create_column_as_plain_member(client, board, add_member):
+def test_create_column_as_user_role_returns_403(client, board, add_member):
+    """R19.4: columns are Admin-only. More role cases are in test_roles.py."""
     member = make_user(name="Member", email="member@example.com")
     add_member(member)
-    assert create(client, board, headers_for(member)).status_code == 201
+    assert create(client, board, headers_for(member)).status_code == 403
 
 
 def test_create_column_blank_name_returns_400(client, auth_headers, board):

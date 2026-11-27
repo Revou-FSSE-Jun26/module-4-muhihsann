@@ -24,8 +24,7 @@ def require_member(board_id, user_id):
 
 def require_admin(board_id, user_id):
     board, membership = require_member(board_id, user_id)
-    if membership.role != ROLE_ADMIN:
-        raise ForbiddenError("Only board admins can do this")
+    _ensure_admin(membership)
     return board, membership
 
 
@@ -44,4 +43,23 @@ def require_card_member(card_id, user_id):
     if card is None:
         raise NotFoundError("Card not found")
     column, membership = require_column_member(card.column_id, user_id)
+    return card, column, membership
+
+
+def _ensure_admin(membership):
+    if membership.role != ROLE_ADMIN:
+        raise ForbiddenError("Only board admins can do this")
+
+
+def require_column_admin(column_id, user_id):
+    """Like require_column_member, plus the Admin role (R19.4)."""
+    column, membership = require_column_member(column_id, user_id)
+    _ensure_admin(membership)
+    return column, membership
+
+
+def require_card_admin(card_id, user_id):
+    """Like require_card_member, plus the Admin role (R19.3)."""
+    card, column, membership = require_card_member(card_id, user_id)
+    _ensure_admin(membership)
     return card, column, membership
