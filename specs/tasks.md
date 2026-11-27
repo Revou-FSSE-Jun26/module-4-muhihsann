@@ -159,7 +159,7 @@ Legend: `[ ]` not started, `[x]` done.
 
 ## Phase C: Frontend foundation
 
-- [ ] **15. Next.js project skeleton**
+- [x] **15. Next.js project skeleton**
   - Files: `frontend/` (App Router, TypeScript strict, Tailwind), `frontend/.env.example`, `frontend/types/index.ts`, `app/layout.tsx` with `<Toaster />`
   - Design: 2, 6.7 · Guidelines: FE-01, FE-15
 
@@ -168,7 +168,7 @@ Legend: `[ ]` not started, `[x]` done.
   - ACs: R17.2, R17.4 · Design: 6.3 · Guidelines: FE-03, FE-04
 
 - [ ] **17. Auth context and route protection**
-  - Files: `context/AuthContext.tsx`, `lib/auth.ts` (cookie helpers, `getServerToken`), `middleware.ts`, `components/layout/Header.tsx` (Logout)
+  - Files: `context/AuthContext.tsx`, `lib/auth.ts` (cookie helpers, `getServerToken`), `proxy.ts`, `components/layout/Header.tsx` (Logout)
   - ACs: R2.3, R3.1, R3.2, R3.5 · Design: 6.2 · Guidelines: FE-08
 
 - [ ] **18. Shared components** (`components/shared/`)
@@ -229,8 +229,8 @@ Legend: `[ ]` not started, `[x]` done.
 
 ## Phase D2: Frontend additions (round 8)
 
-- [ ] **48. Iris theme and icons**
-  - Files: `tailwind.config.ts` (`brand` scale, `bg-brand-gradient`), `lib/theme.ts` (`columnTone`, `priorityTone`), `components/shared/IconTile.tsx`, the `lucide-react` package.
+- [x] **48. Iris theme and icons**
+  - Files: `app/globals.css` (`@theme` with the `brand` scale, `@utility bg-brand-gradient`), `lib/theme.ts` (`columnTone`, `priorityTone`), `components/shared/IconTile.tsx`, the `lucide-react` package.
   - ACs: R33.1 · Design: 6.9 · Guidelines: FE-17, FE-19
 
 - [ ] **49. App shell**

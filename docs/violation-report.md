@@ -9,6 +9,7 @@ Rule I follow (from `.kiro/steering/project.md`): when generated code breaks a g
 | V-01 | `backend/app/blueprints/boards/routes.py` | BE-02 | Medium | Fixed |
 | V-02 | `backend/app/blueprints/boards/service.py` | DB-05 | Medium | Fixed |
 | V-03 | `backend/app/blueprints/companies/service.py` | DB-05 | Low | Fixed |
+| V-04 | `frontend/components/layout/AppToaster.tsx`, `frontend/app/layout.tsx` | FE-17 | Low | Fixed |
 
 ---
 
@@ -114,3 +115,37 @@ def delete_company(company_id, user_id):
 ```
 
 **Verified by:** `tests/test_companies.py::test_delete_unlinks_boards` (the linked board's `company_id` becomes `NULL` and the company disappears from `GET /api/companies`). The full suite still passes. I then searched every file in `backend/app` for `<Model>.query`. Three uses remain, all uniqueness checks that C-10 allows: the email check at registration, the email check on profile update, and the board-membership check in `add_member`. DB-05 also says to mark each exception with a comment. The profile-update check had none, so I added one there in the same fix.
+
+---
+
+## V-04: Hex colours in components
+
+**Files:** `frontend/components/layout/AppToaster.tsx` and `frontend/app/layout.tsx`
+**Guideline:** FE-17, "Components never contain hex values or Tailwind's raw `indigo-*` or `violet-*` classes." Colours come from the Iris tokens in `app/globals.css`.
+
+**Generated code**
+```tsx
+// AppToaster.tsx
+success: { iconTheme: { primary: "#4ade80", secondary: "#141416" } },
+error: { iconTheme: { primary: "#fb7185", secondary: "#141416" } },
+
+// layout.tsx
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f4f4f6" };
+```
+
+**Problem:** react-hot-toast takes icon colours as strings, so the generated code wrote them in as hex. `#141416` and `#f4f4f6` are copies of the `ink-900` and `surface` tokens: if either token changes, the toasts and the browser bar keep the old colour, which is the drift FE-17 exists to stop. The two icon colours had no token at all.
+
+**Fix**
+```css
+/* globals.css, inside @theme static */
+--color-toast-success: #4ade80;
+--color-toast-error: #fb7185;
+```
+```tsx
+// AppToaster.tsx
+success: { iconTheme: { primary: "var(--color-toast-success)", secondary: "var(--color-ink-900)" } },
+error: { iconTheme: { primary: "var(--color-toast-error)", secondary: "var(--color-ink-900)" } },
+```
+I removed `themeColor` from `layout.tsx`: it only tints the mobile browser bar, and it is not worth a second source for the surface colour. The theme block became `@theme static`, so Tailwind always outputs the variables even when no class uses them, because `var(--…)` in a JavaScript string is invisible to its class scanner.
+
+**Verified by:** a search of `frontend/app`, `frontend/components`, and `frontend/lib` for `#[0-9a-fA-F]{3,8}` now matches nothing; `globals.css` is the only file with hex values. The production CSS contains `--color-toast-success` and `--color-ink-900`.

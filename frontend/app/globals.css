@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/*
+ * Iris theme (FE-17, design 6.9). Tailwind 4 is configured in CSS: every --color-* below
+ * becomes a utility (bg-brand-500, text-ink-700, border-line, ...). Components use these
+ * names, never hex values or Tailwind's raw indigo-* / violet-* classes.
+ * "static" keeps every variable in the output, so code can also read them with var(--...).
+ */
+@theme static {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+
+  --color-ink-900: #141416;
+  --color-ink-700: #3a3a40;
+  --color-ink-500: #6e6e76;
+  --color-ink-400: #a0a0a8;
+  --color-ink-300: #d2d2d8;
+
+  --color-surface: #f4f4f6; /* page background */
+  --color-panel: #ffffff; /* sidebar, header, main panel */
+  --color-card: #f8f8fa; /* Kanban cards and tiles */
+  --color-line: #eaeaee; /* borders and dividers */
+
+  --color-toast-success: #4ade80;
+  --color-toast-error: #fb7185;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Primary buttons, the active menu item, and the today marker. */
+@utility bg-brand-gradient {
+  background-image: linear-gradient(180deg, var(--color-brand-500), var(--color-brand-700));
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-ink-900);
+  }
+
+  /* FE-13: keyboard focus is always visible. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+}
+
+/* FE-18, R33.6: one switch turns every animation off for users who ask for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

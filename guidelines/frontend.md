@@ -266,7 +266,7 @@ expect(await screen.findByRole("button", { name: /3 unread/i })).toBeInTheDocume
 
 ## FE-17: Brand colour comes from the Iris tokens only
 
-**Rule:** The brand colour is the `brand` scale in `tailwind.config.ts` (Iris: `50 #eef2ff`, `100 #e0e7ff`, `200 #c7d2fe`, `300 #a5b4fc`, `400 #818cf8`, `500 #6366f1`, `600 #4f46e5`, `700 #4338ca`) and the `bg-brand-gradient` utility (`#6366f1` to `#4338ca`). Column colours come from `columnTone` and priority colours from `priorityTone`, both in `lib/theme.ts`. Components never contain hex values or Tailwind's raw `indigo-*` or `violet-*` classes.
+**Rule:** The brand colour is the `brand` scale defined with `@theme` in `app/globals.css` (Iris: `50 #eef2ff`, `100 #e0e7ff`, `200 #c7d2fe`, `300 #a5b4fc`, `400 #818cf8`, `500 #6366f1`, `600 #4f46e5`, `700 #4338ca`) and the `bg-brand-gradient` utility (`#6366f1` to `#4338ca`, an `@utility` in the same file). Tailwind 4 has no JavaScript config file. Column colours come from `columnTone` and priority colours from `priorityTone`, both in `lib/theme.ts`. Components never contain hex values or Tailwind's raw `indigo-*` or `violet-*` classes.
 
 **Rationale:** I chose Iris after comparing five palettes on the real layout. With every brand colour behind one name, changing the theme is one edit. Status colours stay the same whatever the brand colour, so pink always means Pending and green always means Completed.
 

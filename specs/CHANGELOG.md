@@ -352,3 +352,29 @@ def delete_card(card_id, user_id):
 > - **Supabase connection:** use the **Session pooler** string (`…pooler.supabase.com:5432`, user `postgres.<project-ref>`). The Direct string is IPv6 only, and Render connects over IPv4. The Transaction pooler (port 6543) breaks prepared statements.
 
 **Why:** Render's free plan runs the same build and start commands, so no code changed. I did not use Render's own free PostgreSQL, because it is deleted after 30 days. The Supabase rules come from the two failed deploys recorded in `docs/deployment-notes.md`: the Direct string gave `Network is unreachable` (IPv6), and a Session pooler host with the plain `postgres` user gave `password authentication failed`. Guideline rationales that named Railway (BE-12, DB-10, DB-13) now say "production" or "Render", because the rule is the same on any host.
+
+---
+
+## Round 10: Frontend setup checked against current tool versions (2026-11-28)
+
+**Trigger:** Before scaffolding the frontend (task 15), I checked the current versions of every frontend package. Next.js 16 and Tailwind 4 had both changed something the specs assumed, and the specs had been written from older conventions. Following the specs as written would have produced a deprecation warning on every build and a config file Tailwind no longer reads.
+
+### C-24: Next.js 16 renamed Middleware to Proxy (`specs/design.md` 1, 2, 6.2, 9; `specs/tasks.md` 17)
+
+**Before**
+> - **Redirects.** `middleware.ts` matches `/`, `/boards/:path*`, `/my-tasks`, and `/profile`. With no cookie it redirects to `/login`.
+
+**After**
+> - **Redirects.** `proxy.ts` matches `/`, `/boards/:path*`, `/my-tasks`, `/profile`, `/activity`, `/calendar`, `/notes`, `/companies`, `/help`, and `/settings` (the protected pages in R3.1). With no cookie it redirects to `/login`.
+
+**Why:** Next.js 16 renamed the `middleware` file convention to `proxy`. The old name still runs but is deprecated. While editing the line I also saw that it listed only the four original pages. Round 8 added six protected pages to R3.1 and FE-08 but not to this line, so a `proxy.ts` written from the design would have left Activity, Calendar, Notes, Companies, Help, and Settings reachable without a session. The scaffold also enabled Next.js 16's Cache Components by default; I turned it off in `next.config.ts`, because the design's pages read the auth cookie and fetch with `cache: "no-store"`, which Cache Components rejects without extra `<Suspense>` boundaries.
+
+### C-25: Tailwind 4 is configured in CSS (`guidelines/frontend.md` FE-17, `specs/design.md` 9, `specs/tasks.md` 48)
+
+**Before**
+> **Rule:** The brand colour is the `brand` scale in `tailwind.config.ts` (Iris: ...) and the `bg-brand-gradient` utility (`#6366f1` to `#4338ca`).
+
+**After**
+> **Rule:** The brand colour is the `brand` scale defined with `@theme` in `app/globals.css` (Iris: ...) and the `bg-brand-gradient` utility (`#6366f1` to `#4338ca`, an `@utility` in the same file). Tailwind 4 has no JavaScript config file.
+
+**Why:** Tailwind 4 moved theme configuration into CSS. A `tailwind.config.ts` written to follow the old rule would be ignored, the `brand-*` classes would not exist, and every brand-coloured element would render unstyled with no build error. The rule's intent (one place for brand colours, no hex values in components) is unchanged; only the location moved.

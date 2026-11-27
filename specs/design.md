@@ -11,7 +11,7 @@ flowchart LR
     subgraph Vercel
         SC[Server Components<br/>Dashboard, Board Detail, My Tasks]
         CC[Client Components<br/>forms, CardDetailModal, KanbanBoard, NotificationBell]
-        MW[middleware.ts<br/>auth redirect]
+        MW[proxy.ts<br/>auth redirect]
     end
     subgraph Render and Supabase
         API[Flask API<br/>Gunicorn]
@@ -65,16 +65,17 @@ RevoTask/
 └── frontend/                  Next.js app (Vercel root directory)
     ├── app/                   routes (see section 6)
     ├── components/
-    │   ├── shared/            BaseButton, BaseBadge, BaseModal
-    │   ├── layout/            Header, NotificationBell
+    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile
+    │   ├── layout/            Header, NotificationBell, AppToaster
     │   ├── boards/            BoardGrid, CreateBoardForm, KanbanBoard, KanbanColumn, AddColumnForm, AnalyticsPanel, MembersPanel, AddMemberForm, SearchInput
     │   ├── cards/             CardItem, AddCardForm, CardDetailModal
     │   └── comments/          CommentList, CommentItem, CommentForm
     ├── context/AuthContext.tsx
     ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce
-    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, ordering.ts
-    ├── types/                 index.ts (Board, Column, Card, Comment, Notification, User)
-    ├── middleware.ts
+    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts
+    ├── types/                 index.ts (every API response type: Board, Column, Card, Comment, Notification, User, ...)
+    ├── app/globals.css        Tailwind 4 entry and the Iris @theme tokens
+    ├── proxy.ts               auth redirects (Next.js 16 name for middleware)
     ├── __tests__/             React Testing Library
     ├── e2e/                   Playwright specs
     ├── playwright.config.ts
@@ -478,9 +479,9 @@ sequenceDiagram
     L->>U: router.replace("/")
 ```
 
-- **Storage.** The token is kept in `AuthContext` state and mirrored to a `revotask_token` cookie so that `middleware.ts` and Server Components can read it. The user object goes to `localStorage` so a reload restores it without an extra request (R3.5).
+- **Storage.** The token is kept in `AuthContext` state and mirrored to a `revotask_token` cookie so that `proxy.ts` and Server Components can read it. The user object goes to `localStorage` so a reload restores it without an extra request (R3.5).
 - **Trade-off.** The cookie is set by client JS, so it cannot be `httpOnly`, and an XSS bug could read it. I accept this for this version because the token expires in 24 hours, React escapes output by default, and the app renders no user HTML. An `httpOnly` cookie set by a Next.js route handler is the upgrade path.
-- **Redirects.** `middleware.ts` matches `/`, `/boards/:path*`, `/my-tasks`, and `/profile`. With no cookie it redirects to `/login`. `/login` and `/register` redirect to `/` when a cookie exists.
+- **Redirects.** `proxy.ts` matches `/`, `/boards/:path*`, `/my-tasks`, `/profile`, `/activity`, `/calendar`, `/notes`, `/companies`, `/help`, and `/settings` (the protected pages in R3.1). With no cookie it redirects to `/login`. `/login` and `/register` redirect to `/` when a cookie exists.
 - **Server-side 401.** If a Server Component fetch throws `ApiError` 401 (for example an expired token), the page calls `redirect("/login")`.
 - **Client-side 401.** `useErrorHandler` calls `logout()` and then redirects to `/login` (R3.3).
 - **Logout.** `logout()` clears state, the cookie, and `localStorage`, then calls `router.replace("/login")`.
@@ -665,7 +666,7 @@ Every acceptance criterion in `requirements.md` is listed. Task IDs are assigned
 | R2.2 | `POST /api/auth/login` | none | 5.3, BE-10 |
 | R2.3 | `POST /api/auth/login` | `/login`, `AuthContext` | 6.2 |
 | R2.4 | `POST /api/auth/login` | `/login` | 6.2 |
-| R3.1 | none | `middleware.ts` → `/login` | 6.2 |
+| R3.1 | none | `proxy.ts` → `/login` | 6.2 |
 | R3.2 | none | `Header` Logout → `/login` | 6.2 |
 | R3.3 | any route returning 401 | `useErrorHandler` | 6.2, 6.4 |
 | R3.4 | all non-public routes | none | 5.1 |
@@ -800,7 +801,7 @@ Every acceptance criterion in `requirements.md` is listed. Task IDs are assigned
 | R32.2 | none | `Sidebar` drawer | 6.8 |
 | R32.3 | none | `Header` | 6.8 |
 | R32.4 | none | `app/layout.tsx` | 6.8 |
-| R33.1 | none | `tailwind.config.ts`, `lib/theme.ts` | 6.9, FE-17 |
+| R33.1 | none | `app/globals.css` (`@theme`), `lib/theme.ts` | 6.9, FE-17 |
 | R33.2 | none | `useDragAndDrop` | 6.10, FE-18 |
 | R33.3 | `PATCH /api/cards/<id>/position` | `CardDetailModal` Status, `useDragAndDrop` | 6.10 |
 | R33.4 | `PATCH /api/cards/<id>/position` | `useDragAndDrop` | 6.10 |
