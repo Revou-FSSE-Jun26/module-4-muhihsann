@@ -202,7 +202,7 @@ notify(card.assignee_id, CARD_ASSIGNED, f"{actor.name} assigned you to {card.tit
 
 **Rule:** All secrets and URLs (`DATABASE_URL`, `JWT_SECRET_KEY`, `SECRET_KEY`, `CORS_ORIGINS`, `FLASK_ENV`) are read from environment variables via `python-dotenv` in `config.py`. No hard-coded fallbacks for secrets. Real `.env` files are git-ignored, and `.env.example` lists every variable with placeholder values.
 
-**Rationale:** Prevents leaked credentials and lets Railway and local dev differ only by env.
+**Rationale:** Prevents leaked credentials and lets the deployed API (Render) and local dev differ only by env.
 
 **Example:**
 ```python

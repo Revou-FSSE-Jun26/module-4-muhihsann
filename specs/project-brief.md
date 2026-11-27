@@ -45,7 +45,7 @@ Roles are per board. The same user can be admin on one board and member on anoth
 | Backend | Flask, SQLAlchemy, Flask-Migrate, Flask-JWT-Extended, Marshmallow, Flask-CORS, python-dotenv |
 | Database | PostgreSQL (production), SQLite in-memory (tests) |
 | Testing | pytest, React Testing Library with Jest, Playwright |
-| Deployment | Railway (Flask API and PostgreSQL, served by Gunicorn), Vercel (Next.js) |
+| Deployment | Render (Flask API, served by Gunicorn), Supabase (PostgreSQL), Vercel (Next.js). Railway was the first plan (see CHANGELOG C-23). |
 | AI tools | Kiro (specs, steering, code generation), Kiro CLI (tests and documentation) |
 
 ## Non-functional requirements

@@ -16,7 +16,7 @@ def _require(name):
 
 def _database_url(production):
     url = _require("DATABASE_URL")
-    # Railway gives "postgres://" or "postgresql://". SQLAlchemy needs the driver named
+    # Hosts give "postgres://" or "postgresql://". SQLAlchemy needs the driver named
     # explicitly for psycopg 3, which is the driver with wheels for current Python versions.
     for prefix in ("postgres://", "postgresql://"):
         if url.startswith(prefix):

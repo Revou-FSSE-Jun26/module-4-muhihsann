@@ -332,3 +332,23 @@ def delete_card(card_id, user_id):
 > The app fills the window with no outer margin, and the sidebar stays in view. Brand colour is Iris (`#6366f1` to `#4338ca`), with column and priority colours unchanged.
 
 **Why:** I compared five palettes (Violet, Iris, Ocean, Lagoon, Plum) on the real layout. Iris keeps the purple family of the reference but is calmer over long sessions, and white button text passes 4.5:1. The floating card wasted screen space on a tool used all day.
+
+---
+
+## Round 9: Deployment target changed (2026-11-28)
+
+**Trigger:** My Railway trial had expired when it was time to deploy the API (task 11). I compared free hosts and deployed the API to Render and the database to Supabase. The first deploy failed twice on the database connection. Both causes were in how the Supabase string was chosen, not in the code, and they are now written into the design so the next deploy does not repeat them.
+
+### C-23: Deployment platforms (`specs/design.md` 8, `specs/project-brief.md` tech stack, `specs/tasks.md` 11)
+
+**Before**
+> | API | Railway | `backend/` | `pip install -r requirements.txt` | `flask db upgrade && gunicorn ...` |
+> | Database | Railway PostgreSQL | none | none | `DATABASE_URL` injected into the API service |
+
+**After**
+> | API | Render (free web service) | `backend/` | `pip install -r requirements.txt` | `flask db upgrade && gunicorn ...` |
+> | Database | Supabase PostgreSQL (free) | none | none | Session pooler string set as `DATABASE_URL` on Render |
+>
+> - **Supabase connection:** use the **Session pooler** string (`…pooler.supabase.com:5432`, user `postgres.<project-ref>`). The Direct string is IPv6 only, and Render connects over IPv4. The Transaction pooler (port 6543) breaks prepared statements.
+
+**Why:** Render's free plan runs the same build and start commands, so no code changed. I did not use Render's own free PostgreSQL, because it is deleted after 30 days. The Supabase rules come from the two failed deploys recorded in `docs/deployment-notes.md`: the Direct string gave `Network is unreachable` (IPv6), and a Session pooler host with the plain `postgres` user gave `password authentication failed`. Guideline rationales that named Railway (BE-12, DB-10, DB-13) now say "production" or "Render", because the rule is the same on any host.

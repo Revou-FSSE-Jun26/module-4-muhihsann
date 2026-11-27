@@ -13,7 +13,7 @@ flowchart LR
         CC[Client Components<br/>forms, CardDetailModal, KanbanBoard, NotificationBell]
         MW[middleware.ts<br/>auth redirect]
     end
-    subgraph Railway
+    subgraph Render and Supabase
         API[Flask API<br/>Gunicorn]
         DB[(PostgreSQL)]
     end
@@ -37,7 +37,7 @@ RevoTask/
 ├── specs/                     requirements, design, tasks, CHANGELOG, project brief
 ├── guidelines/                frontend.md, backend.md, database.md
 ├── .kiro/steering/            steering files that load /guidelines into Kiro
-├── backend/                   Flask API (Railway root directory)
+├── backend/                   Flask API (Render root directory)
 │   ├── app/
 │   │   ├── __init__.py        create_app() factory (BE-14)
 │   │   ├── extensions.py      db, migrate, jwt
@@ -183,7 +183,7 @@ Design notes:
 
 ### 3.5 Migrations
 
-One initial migration creates all seven tables: `flask db migrate -m "create initial schema"`. Each later change gets its own reviewed migration (DB-10). Railway runs `flask db upgrade` before Gunicorn starts.
+One initial migration creates all seven tables: `flask db migrate -m "create initial schema"`. Each later change gets its own reviewed migration (DB-10). Render runs `flask db upgrade` before Gunicorn starts.
 
 ---
 
@@ -541,7 +541,7 @@ export async function apiClient<T>(path: string, opts: {
 | frontend | `API_BASE_URL` | `http://localhost:5000` | Server Components |
 | frontend | `E2E_BASE_URL` | `https://revotask.vercel.app` | Playwright |
 
-`config.py` rewrites a `postgres://` or `postgresql://` URL (Railway's formats) to `postgresql+psycopg://`, which SQLAlchemy needs for the psycopg 3 driver, and adds `sslmode=require` in production (DB-13). psycopg 3 is used because psycopg2 has no wheels for current Python versions.
+`config.py` rewrites a `postgres://` or `postgresql://` URL (the formats Render, Railway, Neon, and Supabase give) to `postgresql+psycopg://`, which SQLAlchemy needs for the psycopg 3 driver, and adds `sslmode=require` in production (DB-13). psycopg 3 is used because psycopg2 has no wheels for current Python versions.
 
 ### 6.8 App shell (R32)
 
@@ -639,11 +639,14 @@ The drop index is computed from `offsetTop` (the layout position), not `getBound
 
 | Service | Platform | Root | Build | Start |
 |---|---|---|---|---|
-| API | Railway | `backend/` | `pip install -r requirements.txt` | `flask db upgrade && gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 2` |
-| Database | Railway PostgreSQL | none | none | `DATABASE_URL` injected into the API service |
+| API | Render (free web service) | `backend/` | `pip install -r requirements.txt` | `flask db upgrade && gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 2` |
+| Database | Supabase PostgreSQL (free) | none | none | Session pooler string set as `DATABASE_URL` on Render |
 | Web | Vercel | `frontend/` | `next build` | managed |
 
-Deploy order: database → API (set `CORS_ORIGINS` to the Vercel URL after it exists) → web (set both API URLs to the Railway URL). Smoke check: `GET /api/health`, then register and log in from Postman.
+Deploy order: database → API (set `CORS_ORIGINS` to the Vercel URL after it exists) → web (set both API URLs to the Render URL). Smoke check: `GET /api/health`, then register and log in from Postman, then `backend/scripts/smoke_live.py <url>`.
+
+- **Supabase connection:** use the **Session pooler** string (`…pooler.supabase.com:5432`, user `postgres.<project-ref>`). The Direct string is IPv6 only, and Render connects over IPv4. The Transaction pooler (port 6543) breaks prepared statements.
+- **Free-plan limits:** Render sleeps after 15 idle minutes (about a minute to wake). Supabase pauses a project after a week of low activity (resume in the dashboard). Details and the first-deploy log are in `docs/deployment-notes.md`.
 
 ---
 

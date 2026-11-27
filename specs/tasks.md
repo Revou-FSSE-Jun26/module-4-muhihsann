@@ -75,8 +75,8 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 10.5 `PATCH /api/cards/<id>/position`: `CardPositionSchema` (UUID `column_id`, `order` > 0), same-board check, rebalance, `{ card, rebalanced }` · ACs: R8.1, R8.2, R8.3, R8.7 · Design: 5.6, 4 · Guidelines: BE-06, DB-03, DB-04
   - [x] 10.6 `backend/tests/test_cards.py`: create at 1024, assignee not a member returns 400, complete and uncomplete, move succeeds, non-UUID `column_id` returns 400, order 0 and −1 return 400, other board returns 400, rebalance triggers when the gap is below 1e-6, my-tasks list, `assignee=bob` returns 400
 
-- [ ] **11. First API deploy (early smoke test)**: *postponed on 2026-11-13. I chose to finish the remaining backend blueprints (12–14) first. Must be done before task 28, because the deployed frontend needs the live API.*
-  - Create the Railway project with PostgreSQL. Set the environment variables from `backend/.env.example`. Start command: `flask db upgrade && gunicorn "app:create_app()"`.
+- [x] **11. First API deploy (early smoke test)**: *postponed on 2026-11-13, done on 2026-11-28 after Phase B2. Live at https://revotask-e268.onrender.com.*
+  - Render web service (root `backend`) with a Supabase PostgreSQL database, instead of Railway (CHANGELOG C-23). Set the environment variables from `backend/.env.example`. Start command: `flask db upgrade && gunicorn "app:create_app()" --bind 0.0.0.0:$PORT --workers 2`.
   - Check `GET /api/health`, `POST /api/auth/register`, and `POST /api/auth/login` on the public URL with Postman. Note any CORS, SSL, or env issues in `docs/deployment-notes.md`.
   - ACs: R16.1, R1.1, R2.1 · Design: 8
 
@@ -277,7 +277,7 @@ Legend: `[ ]` not started, `[x]` done.
 ## Phase E: End-to-end tests and deployment
 
 - [ ] **28. Deploy the frontend to Vercel**
-  - Root `frontend/`. Set `NEXT_PUBLIC_API_BASE_URL` and `API_BASE_URL` to the Railway URL. Add the Vercel URL to `CORS_ORIGINS` on Railway and redeploy the API.
+  - Root `frontend/`. Set `NEXT_PUBLIC_API_BASE_URL` and `API_BASE_URL` to the Render URL. Add the Vercel URL to `CORS_ORIGINS` on Render and redeploy the API.
   - Design: 8
 
 - [ ] **29. Playwright setup** (`frontend/playwright.config.ts`)
