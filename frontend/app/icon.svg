@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Browser-tab icon: the IconTile look (dark tile, Iris ring) with lucide's LayoutGrid. An image
+       file can't read CSS variables, so the Iris and ink values are written out here. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f3f46" />
+      <stop offset="1" stop-color="#09090b" />
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="8" fill="#818cf8" />
+  <rect x="3" y="3" width="26" height="26" rx="6.5" fill="url(#tile)" />
+  <g fill="none" stroke="#ffffff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="9" width="5.5" height="5.5" rx="1" />
+    <rect x="17.5" y="9" width="5.5" height="5.5" rx="1" />
+    <rect x="9" y="17.5" width="5.5" height="5.5" rx="1" />
+    <rect x="17.5" y="17.5" width="5.5" height="5.5" rx="1" />
+  </g>
+</svg>

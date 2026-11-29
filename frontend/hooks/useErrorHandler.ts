@@ -34,11 +34,14 @@ export function messageFor(error: unknown, signedIn: boolean): string {
 export function useErrorHandler() {
   const { isAuthenticated, logout } = useAuth();
 
-  /** Shows the toast and returns the message, so a form can also show it inline. */
+  /**
+   * Shows the toast and returns the message. A form that shows the message on the page passes
+   * `{ toast: false }`, so the user doesn't read the same error twice.
+   */
   const handleError = useCallback(
-    (error: unknown): string => {
+    (error: unknown, options: { toast?: boolean } = {}): string => {
       const message = messageFor(error, isAuthenticated);
-      showError(message);
+      if (options.toast !== false) showError(message);
       if (isApiError(error) && error.statusCode === 401 && isAuthenticated) logout();
       return message;
     },

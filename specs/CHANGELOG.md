@@ -434,3 +434,39 @@ def delete_card(card_id, user_id):
 > - [x] 18.4 `__tests__/components/*.test.tsx`: each variant found by role and name, disabled and `aria-busy` while loading, modal closes on Escape, backdrop, and Close, focus moves into the modal, Tab stays inside, focus returns to the trigger · Guidelines: FE-16
 
 **Why:** FE-16 says component tests query by role or label, not by class. A test that asserts `bg-brand-gradient` breaks every time a style changes and proves nothing about what a user can do. The tests find each button by role and name and read its `data-variant`. I also split the single test file into one file per component, matching FE-15 (one component per file, predictable paths).
+
+---
+
+## Round 12: Login and register pages (2026-11-29)
+
+**Trigger:** I built `/login`, `/register`, `proxy.ts`, and Logout (tasks 17, 20, 21), then ran the whole flow in Edge against the live API on Render. Two things in the design didn't hold up once a real person used the forms.
+
+### C-31: A form that shows its error doesn't also toast it (`specs/design.md` 6.4)
+
+**Before**
+> `lib/toast.ts` exports `showSuccess`, `showError`, and `showLoading`, ...
+
+**After**
+> `handleError(error, { toast: false })` maps the message and still logs out on a signed-in 401, but shows no toast. Forms that already show the error on the page (under a field, or in a `FormAlert` above the submit button) pass it, so the user never reads the same message twice.
+
+**Why:** R2.4 says a failed login shows the error on the page, and design 6.4 says every error becomes a toast. Doing both put "Invalid email or password" on the screen twice, once in the form and once at the bottom. The form copy is the one next to the field the user has to fix, so it stays, and the toast is skipped. Errors anywhere else still toast as before.
+
+### C-32: Auth pages are Server Components that render a client form (`specs/design.md` 6.1)
+
+**Before**
+> | `/register` | `app/register/page.tsx` | Client | `POST /api/auth/register` | `RegisterForm`, `BaseButton` |
+> | `/login` | `app/login/page.tsx` | Client | `POST /api/auth/login` | `LoginForm`, `BaseButton` |
+
+**After**
+> | `/register` | `app/register/page.tsx` | Server shell, Client form | `POST /api/auth/register` | `AuthShell`, `RegisterForm` (client), `TextField`, `BaseButton` |
+> | `/login` | `app/login/page.tsx` | Server shell, Client form | `POST /api/auth/login` | `AuthShell`, `LoginForm` (client), `TextField`, `BaseButton` |
+
+**Why:** FE-02 says pages are Server Components and only the parts that need state are Client Components. Only the form needs state, so the page stays on the server. That keeps the layout and the sample-board panel out of the browser bundle, and lets the page export its own `metadata` title, which a Client Component page can't.
+
+### C-33: Design additions for the auth pages (`specs/design.md` 2, 6.4, 6.5)
+
+**Before:** no shared input component; no notice for a slow first request.
+
+**After:** `TextField` (6.5), `useSlowRequest` (6.4), `lib/validation.ts`, and `components/auth/` (2).
+
+**Why:** Every later form (board, card, note, company, profile, password) needs the same labelled input with a linked error, so it belongs in `components/shared/` next to `BaseButton` (FE-05) instead of being rebuilt per form. The slow-request notice comes from the live test: the first request after Render's free server sleeps took 37 s, and a button spinning that long with no explanation looks broken. `lib/validation.ts` keeps the form limits next to each other and equal to the backend's `RegisterSchema` (name 1–100, password 8–128).

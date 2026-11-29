@@ -65,14 +65,15 @@ RevoTask/
 └── frontend/                  Next.js app (Vercel root directory)
     ├── app/                   routes (see section 6), plus logout/route.ts (clears the session cookies)
     ├── components/
-    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile
+    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField
+    │   ├── auth/              AuthShell, LoginForm, RegisterForm, FormAlert, SlowServerNotice
     │   ├── layout/            Header, NotificationBell, AppToaster
     │   ├── boards/            BoardGrid, CreateBoardForm, KanbanBoard, KanbanColumn, AddColumnForm, AnalyticsPanel, MembersPanel, AddMemberForm, SearchInput
     │   ├── cards/             CardItem, AddCardForm, CardDetailModal
     │   └── comments/          CommentList, CommentItem, CommentForm
     ├── context/AuthContext.tsx
-    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion
-    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts
+    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion, useSlowRequest
+    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts
     ├── types/                 index.ts (every API response type: Board, Column, Card, Comment, Notification, User, ...)
     ├── app/globals.css        Tailwind 4 entry and the Iris @theme tokens
     ├── proxy.ts               auth redirects (Next.js 16 name for middleware)
@@ -445,8 +446,8 @@ Boards and cards match `ILIKE '%q%'` on the name or title. A `q` that looks like
 
 | Route | File | Type | Data | Main components |
 |---|---|---|---|---|
-| `/register` | `app/register/page.tsx` | Client | `POST /api/auth/register` | `RegisterForm`, `BaseButton` |
-| `/login` | `app/login/page.tsx` | Client | `POST /api/auth/login` | `LoginForm`, `BaseButton` |
+| `/register` | `app/register/page.tsx` | Server shell, Client form | `POST /api/auth/register` | `AuthShell`, `RegisterForm` (client), `TextField`, `BaseButton` |
+| `/login` | `app/login/page.tsx` | Server shell, Client form | `POST /api/auth/login` | `AuthShell`, `LoginForm` (client), `TextField`, `BaseButton` |
 | `/` | `app/page.tsx` | **Server** | `GET /api/boards` | `BoardGrid`, `CreateBoardForm` in `BaseModal` |
 | `/boards/[id]` | `app/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>` | `KanbanBoard` (client), `SearchInput`, `AddColumnForm`, `AnalyticsPanel` (admin only), `MembersPanel` |
 | (modal on `/boards/[id]`) | `components/cards/CardDetailModal.tsx` | Client | `GET/POST /api/cards/<id>/comments`, `PATCH/DELETE /api/comments/<id>`, `PATCH /api/cards/<id>` | `BaseModal` → card fields + `CommentList` + `CommentForm` |
@@ -510,6 +511,9 @@ export async function apiClient<T>(path: string, opts: {
 | `useNotifications()` | Polling (FE-10) | Fetches on mount, then `setInterval(load, 30_000)`, cleared on unmount or logout. Exposes `{ items, unreadCount, markRead }`. `markRead` lowers the count optimistically. |
 | `useErrorHandler()` | Error to toast (FE-04) | 400 → server message; 401 while signed in → "Your session expired. Please log in again." + logout, while signed out → server message, no logout (R2.4); 403 → "You don't have permission to do that."; 404 → "Not found."; 409 → server message; 0 → "Can't reach the server."; ≥500 → "Something went wrong. Please try again." |
 | `useDebounce(value, 300)` | Search (FE-11) | Returns the value 300 ms after it stops changing. |
+| `useSlowRequest(5000)` | Cold-start notice | `track(promise)` sets `slow` when a request runs past 5 s, so the auth forms can say the free Render server is waking up (8). |
+
+`handleError(error, { toast: false })` maps the message and still logs out on a signed-in 401, but shows no toast. Forms that already show the error on the page (under a field, or in a `FormAlert` above the submit button) pass it, so the user never reads the same message twice.
 
 `lib/toast.ts` exports `showSuccess`, `showError`, and `showLoading`, which wrap `toast.success`, `toast.error`, and `toast.loading` from react-hot-toast.
 
@@ -520,6 +524,7 @@ export async function apiClient<T>(path: string, opts: {
 | `BaseButton` | `variant: "primary" \| "secondary" \| "destructive"`, `size?: "sm" \| "md"`, `loading?`, plus native button props | Shows a spinner and sets `disabled` while `loading`. Visible focus ring. |
 | `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "amber" \| "red" \| "brand"`, `icon?`, `children` | Always renders text; the icon is `aria-hidden`. Priority mapping from `priorityTone` (6.9): low → green, medium → amber, high → brand, urgent → red. |
 | `BaseModal` | `open`, `onClose`, `title`, `children` | Portal, overlay click closes, Escape closes, focus trap, focus returns to the trigger, `role="dialog"`, `aria-modal`, `aria-labelledby`. Full screen below `sm`, centered card above. |
+| `TextField` | `label`, `error?`, `hint?`, plus native input props (controlled by the parent) | Label linked to the input. The error, or else the hint, is linked with `aria-describedby`; an error also sets `aria-invalid` and `role="alert"` (FE-07). |
 
 ### 6.6 Board Detail UI
 

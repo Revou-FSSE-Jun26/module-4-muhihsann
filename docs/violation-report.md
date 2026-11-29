@@ -10,6 +10,7 @@ Rule I follow (from `.kiro/steering/project.md`): when generated code breaks a g
 | V-02 | `backend/app/blueprints/boards/service.py` | DB-05 | Medium | Fixed |
 | V-03 | `backend/app/blueprints/companies/service.py` | DB-05 | Low | Fixed |
 | V-04 | `frontend/components/layout/AppToaster.tsx`, `frontend/app/layout.tsx` | FE-17 | Low | Fixed |
+| V-05 | `frontend/components/dev/ComponentShowcase.tsx`, `frontend/components/auth/AuthShell.tsx` | FE-19 | Low | Fixed |
 
 ---
 
@@ -149,3 +150,29 @@ error: { iconTheme: { primary: "var(--color-toast-error)", secondary: "var(--col
 I removed `themeColor` from `layout.tsx`: it only tints the mobile browser bar, and it is not worth a second source for the surface colour. The theme block became `@theme static`, so Tailwind always outputs the variables even when no class uses them, because `var(--…)` in a JavaScript string is invisible to its class scanner.
 
 **Verified by:** a search of `frontend/app`, `frontend/components`, and `frontend/lib` for `#[0-9a-fA-F]{3,8}` now matches nothing; `globals.css` is the only file with hex values. The production CSS contains `--color-toast-success` and `--color-ink-900`.
+
+---
+
+## V-05: Icon sizes outside the allowed set
+
+**Files:** `frontend/components/dev/ComponentShowcase.tsx` (committed in `edbe13f`) and `frontend/components/auth/AuthShell.tsx` (before commit)
+**Guideline:** FE-19, "Icons come only from `lucide-react`, with `strokeWidth={1.75}` and a size of 14, 16, 18, or 20."
+
+**Generated code**
+```tsx
+// ComponentShowcase.tsx
+<BaseBadge icon={<Flag size={11} strokeWidth={1.75} />}>Low</BaseBadge>
+
+// AuthShell.tsx
+<BaseBadge icon={<Flag size={14} strokeWidth={1.75} className="size-2.5" />}>Low</BaseBadge>
+```
+
+**Problem:** The badge text is 11 px, so the generated code shrank the icon to match. The first version used a size the rule doesn't allow. The second looked compliant (`size={14}`) but overrode it with a 10 px class, which breaks the same rule in a way a search for `size={` would not catch. Icons at odd sizes are why FE-19 exists: they render blurry at 1.75 stroke and drift from the rest of the set.
+
+**Fix**
+```tsx
+<BaseBadge icon={<Flag size={14} strokeWidth={1.75} />}>Low</BaseBadge>
+```
+Both files now use 14, the smallest allowed size, with no class override. The badge already centres its icon, and at 14 px it still fits the badge's line height.
+
+**Verified by:** a search of `frontend/components` and `frontend/app` for `size={` returns only 14, 16, 18, and 20, and a search for `size-` on lucide icons returns nothing. The badges look right in the showcase and auth-page screenshots.

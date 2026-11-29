@@ -1,0 +1,52 @@
+/**
+ * Client-side checks for the auth forms (FE-07, R1.4). The limits mirror RegisterSchema and
+ * LoginSchema in the backend, so a form that passes here is not rejected with a 400 for the
+ * same reason. The API still validates everything (BE-06).
+ */
+
+export type FieldErrors<K extends string> = Partial<Record<K, string>>;
+
+export type RegisterField = "name" | "email" | "password";
+export type LoginField = "email" | "password";
+
+export const NAME_MAX = 100;
+export const EMAIL_MAX = 255;
+export const PASSWORD_MIN = 8;
+export const PASSWORD_MAX = 128;
+
+// Deliberately loose: one "@", something before it, and a dot in the domain. The server's
+// fields.Email is the real check; this only catches typos before a request is sent.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function emailError(email: string): string | undefined {
+  const value = email.trim();
+  if (!value) return "Enter your email.";
+  if (value.length > EMAIL_MAX || !EMAIL_PATTERN.test(value)) return "Enter a valid email address.";
+  return undefined;
+}
+
+export function validateRegister(values: Record<RegisterField, string>): FieldErrors<RegisterField> {
+  const errors: FieldErrors<RegisterField> = {};
+  const name = values.name.trim();
+  if (!name) errors.name = "Enter your name.";
+  else if (name.length > NAME_MAX) errors.name = `Use ${NAME_MAX} characters or fewer.`;
+
+  const email = emailError(values.email);
+  if (email) errors.email = email;
+
+  if (values.password.length < PASSWORD_MIN) errors.password = `Use at least ${PASSWORD_MIN} characters.`;
+  else if (values.password.length > PASSWORD_MAX) errors.password = `Use ${PASSWORD_MAX} characters or fewer.`;
+  return errors;
+}
+
+export function validateLogin(values: Record<LoginField, string>): FieldErrors<LoginField> {
+  const errors: FieldErrors<LoginField> = {};
+  const email = emailError(values.email);
+  if (email) errors.email = email;
+  if (!values.password) errors.password = "Enter your password.";
+  return errors;
+}
+
+export function hasErrors(errors: Record<string, string | undefined>): boolean {
+  return Object.values(errors).some(Boolean);
+}

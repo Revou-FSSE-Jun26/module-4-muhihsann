@@ -167,7 +167,7 @@ Legend: `[ ]` not started, `[x]` done.
   - Files: `lib/apiClient.ts`, `lib/errors.ts` (`ApiError` with `statusCode` and `message`), `lib/toast.ts` (`showSuccess`, `showError`, `showLoading`)
   - ACs: R17.2, R17.4 · Design: 6.3 · Guidelines: FE-03, FE-04
 
-- [ ] **17. Auth context and route protection**
+- [x] **17. Auth context and route protection**
   - Files: `context/AuthContext.tsx`, `lib/auth.ts` (cookie helpers, safe in Client Components), `lib/serverAuth.ts` (`getServerSession`, `getServerToken`, `serverApi`), `app/logout/route.ts`, `proxy.ts`, `components/layout/Header.tsx` (Logout)
   - ACs: R2.3, R3.1, R3.2, R3.5 · Design: 6.2 · Guidelines: FE-08
 
@@ -187,14 +187,15 @@ Legend: `[ ]` not started, `[x]` done.
 
 ## Phase D: Frontend pages
 
-- [ ] **20. `/register` page** (`app/register/page.tsx`, `components/auth/RegisterForm.tsx`)
+- [x] **20. `/register` page** (`app/register/page.tsx`, `components/auth/RegisterForm.tsx`)
   - Controlled inputs, client validation (name required, email format, password ≥ 8), `POST /api/auth/register`, toast, redirect to `/login`.
   - ACs: R1.4, R1.5 · Design: 6.1 · Guidelines: FE-05, FE-07
-  - Test: `__tests__/RegisterForm.test.tsx` shows field errors without calling the API
+  - Test: `__tests__/auth/RegisterForm.test.tsx` shows field errors without calling the API
 
-- [ ] **21. `/login` page** (`app/login/page.tsx`, `components/auth/LoginForm.tsx`)
+- [x] **21. `/login` page** (`app/login/page.tsx`, `components/auth/LoginForm.tsx`)
   - `POST /api/auth/login`, store the token in `AuthContext`, redirect to `/`, show the error on the page on failure.
   - ACs: R2.3, R2.4 · Design: 6.1, 6.2 · Guidelines: FE-07, FE-08
+  - Test: `__tests__/auth/LoginForm.test.tsx`; route protection in `__tests__/auth/proxy.test.ts`; Logout in `__tests__/auth/Header.test.tsx`
 
 - [ ] **22. `/` Dashboard page** (`app/page.tsx`, Server Component)
   - Files: `components/boards/BoardGrid.tsx`, `components/boards/CreateBoardForm.tsx` (inside `BaseModal`)

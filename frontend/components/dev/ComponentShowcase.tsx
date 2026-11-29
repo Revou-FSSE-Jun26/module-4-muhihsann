@@ -87,7 +87,7 @@ export default function ComponentShowcase() {
         <Section title="BaseBadge (priority)">
           <div className="flex flex-wrap gap-2">
             {priorities.map((p) => (
-              <BaseBadge key={p} color={priorityTone[p]} icon={<Flag size={11} strokeWidth={1.75} />}>
+              <BaseBadge key={p} color={priorityTone[p]} icon={<Flag size={14} strokeWidth={1.75} />}>
                 {priorityLabel[p]}
               </BaseBadge>
             ))}

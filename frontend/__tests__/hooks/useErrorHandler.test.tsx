@@ -68,6 +68,19 @@ describe("useErrorHandler", () => {
     expect(replace).toHaveBeenCalledWith("/login");
   });
 
+  it("skips the toast with { toast: false } but still logs out on a 401", () => {
+    const { result } = renderHook(() => useErrorHandler(), { wrapper: wrapper(true) });
+
+    let message = "";
+    act(() => {
+      message = result.current.handleError(new ApiError(401, "Token expired"), { toast: false });
+    });
+
+    expect(message).toBe(MESSAGES.sessionExpired);
+    expect(showError).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith("/login");
+  });
+
   it("stays on the page on a 401 while signed out", () => {
     const { result } = renderHook(() => useErrorHandler(), { wrapper: wrapper(false) });
 
