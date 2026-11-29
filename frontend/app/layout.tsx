@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 
 import AppToaster from "@/components/layout/AppToaster";
+import { AuthProvider } from "@/context/AuthContext";
+import { getServerSession } from "@/lib/serverAuth";
 
 import "./globals.css";
 
@@ -21,11 +23,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Read once here so every page starts with the same session on the server and in the browser.
+  const session = await getServerSession();
   return (
     <html lang="en" className={jakarta.variable}>
       <body className="min-h-screen font-sans">
-        {children}
+        <AuthProvider initialToken={session.token} initialUser={session.user}>
+          {children}
+        </AuthProvider>
         <AppToaster />
       </body>
     </html>

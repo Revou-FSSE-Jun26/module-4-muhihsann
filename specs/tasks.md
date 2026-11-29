@@ -163,27 +163,27 @@ Legend: `[ ]` not started, `[x]` done.
   - Files: `frontend/` (App Router, TypeScript strict, Tailwind), `frontend/.env.example`, `frontend/types/index.ts`, `app/layout.tsx` with `<Toaster />`
   - Design: 2, 6.7 · Guidelines: FE-01, FE-15
 
-- [ ] **16. API client, errors, toast**
+- [x] **16. API client, errors, toast**
   - Files: `lib/apiClient.ts`, `lib/errors.ts` (`ApiError` with `statusCode` and `message`), `lib/toast.ts` (`showSuccess`, `showError`, `showLoading`)
   - ACs: R17.2, R17.4 · Design: 6.3 · Guidelines: FE-03, FE-04
 
 - [ ] **17. Auth context and route protection**
-  - Files: `context/AuthContext.tsx`, `lib/auth.ts` (cookie helpers, `getServerToken`), `proxy.ts`, `components/layout/Header.tsx` (Logout)
+  - Files: `context/AuthContext.tsx`, `lib/auth.ts` (cookie helpers, safe in Client Components), `lib/serverAuth.ts` (`getServerSession`, `getServerToken`, `serverApi`), `app/logout/route.ts`, `proxy.ts`, `components/layout/Header.tsx` (Logout)
   - ACs: R2.3, R3.1, R3.2, R3.5 · Design: 6.2 · Guidelines: FE-08
 
-- [ ] **18. Shared components** (`components/shared/`)
-  - [ ] 18.1 `BaseButton.tsx`: `primary`, `secondary`, and `destructive` variants, plus `loading` · ACs: R18.1 · Design: 6.5 · Guidelines: FE-05
-  - [ ] 18.2 `BaseBadge.tsx`: color variants, always with text · ACs: R18.2, R7.6 · Design: 6.5 · Guidelines: FE-05, FE-13
-  - [ ] 18.3 `BaseModal.tsx`: focus trap, Escape, `role="dialog"`, labelled title · ACs: R18.3, R18.4 · Design: 6.5 · Guidelines: FE-06, FE-13
-  - [ ] 18.4 `__tests__/shared.test.tsx`: variant classes, disabled while loading, modal closes on Escape, focus moves into the modal
+- [x] **18. Shared components** (`components/shared/`)
+  - [x] 18.1 `BaseButton.tsx`: `primary`, `secondary`, and `destructive` variants, plus `loading` · ACs: R18.1 · Design: 6.5 · Guidelines: FE-05
+  - [x] 18.2 `BaseBadge.tsx`: color variants, always with text · ACs: R18.2, R7.6 · Design: 6.5 · Guidelines: FE-05, FE-13
+  - [x] 18.3 `BaseModal.tsx`: focus trap, Escape, `role="dialog"`, labelled title · ACs: R18.3, R18.4 · Design: 6.5 · Guidelines: FE-06, FE-13
+  - [x] 18.4 `__tests__/components/*.test.tsx`: each variant found by role and name, disabled and `aria-busy` while loading, modal closes on Escape, backdrop, and Close, focus moves into the modal, Tab stays inside, focus returns to the trigger · Guidelines: FE-16
 
 - [ ] **19. Hooks**
-  - [ ] 19.1 `hooks/useErrorHandler.ts`: status → toast map, logout on 401 · ACs: R3.3, R17.3 · Design: 6.4 · Guidelines: FE-04
-  - [ ] 19.2 `hooks/useDebounce.ts`: 300 ms · ACs: R14.1 · Design: 6.4 · Guidelines: FE-11
-  - [ ] 19.3 `lib/ordering.ts`: midpoint, top, bottom, and append orders · ACs: R8.4 · Design: 4 · Guidelines: DB-03
+  - [x] 19.1 `hooks/useErrorHandler.ts`: status → toast map, logout on 401 · ACs: R3.3, R17.3 · Design: 6.4 · Guidelines: FE-04
+  - [x] 19.2 `hooks/useDebounce.ts`: 300 ms · ACs: R14.1 · Design: 6.4 · Guidelines: FE-11
+  - [x] 19.3 `lib/ordering.ts`: midpoint, top, bottom, and append orders · ACs: R8.4 · Design: 4 · Guidelines: DB-03
   - [ ] 19.4 `hooks/useDragAndDrop.ts`: native HTML5 drag-and-drop, snapshot, optimistic move, `PATCH /api/cards/<id>/position`, apply `rebalanced`, revert on error · ACs: R8.4, R8.5, R8.7 · Design: 6.4 · Guidelines: FE-09
   - [ ] 19.5 `hooks/useNotifications.ts`: fetch on mount, then every 30 s, clean up the interval, `markRead` · ACs: R10.5, R10.7 · Design: 6.4 · Guidelines: FE-10
-  - [ ] 19.6 `__tests__/hooks.test.tsx`: `useDragAndDrop` reverts when `apiClient` rejects, `useErrorHandler` maps 403, `lib/ordering` edge cases
+  - [ ] 19.6 `__tests__/hooks/useDragAndDrop.test.tsx`: reverts when `apiClient` rejects. (`useErrorHandler` and `lib/ordering` tests already live in `__tests__/hooks/` and `__tests__/lib/`.)
 
 ## Phase D: Frontend pages
 
@@ -202,7 +202,7 @@ Legend: `[ ]` not started, `[x]` done.
   - ACs: R4.1, R4.2, R4.7 · Design: 6.1 · Guidelines: FE-02, FE-06
 
 - [ ] **23. `/boards/[id]` Board Detail page** (`app/boards/[id]/page.tsx`, Server Component)
-  - [ ] 23.1 Server fetch of `GET /api/boards/<id>`, and `notFound()` or `redirect("/login")` on 404 or 401 · ACs: R5.2, R8.6 · Guidelines: FE-02
+  - [ ] 23.1 Server fetch of `GET /api/boards/<id>`, and `notFound()` on 404, and `serverApi()` sends a 401 to `/logout` (6.2) · ACs: R5.2, R8.6 · Guidelines: FE-02
   - [ ] 23.2 `KanbanBoard.tsx`, `KanbanColumn.tsx`, `CardItem.tsx`: horizontal scroll layout, drag handlers from `useDragAndDrop`, `data-testid` hooks · ACs: R5.3, R7.6, R8.4, R8.5 · Guidelines: FE-09, FE-12, FE-14
   - [ ] 23.3 `AddColumnForm.tsx`, `AddCardForm.tsx` inside `BaseModal`; column rename, delete, and Move left/right (`PATCH /api/boards/<id>/columns/reorder`) · ACs: R6.1, R6.2, R6.3, R6.4, R6.6, R7.1 · Guidelines: FE-06
   - [ ] 23.4 Board rename and delete for admins · ACs: R4.3, R4.4

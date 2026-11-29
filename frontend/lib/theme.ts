@@ -5,6 +5,7 @@
  */
 import type { ColumnColor, Priority } from "@/types";
 
+/** Column header pills. */
 export const columnTone: Record<ColumnColor, string> = {
   gray: "bg-zinc-100 text-zinc-800",
   pink: "bg-red-100 text-red-700",
@@ -14,11 +15,24 @@ export const columnTone: Record<ColumnColor, string> = {
   violet: "bg-brand-100 text-brand-700",
 };
 
-export const priorityTone: Record<Priority, string> = {
-  low: "bg-green-100 text-green-700",
-  medium: "bg-amber-100 text-amber-700",
-  high: "bg-brand-100 text-brand-600",
-  urgent: "bg-red-100 text-red-700",
+/** BaseBadge colours. */
+export type BadgeColor = "gray" | "blue" | "green" | "amber" | "red" | "brand";
+
+export const badgeTone: Record<BadgeColor, string> = {
+  gray: "bg-zinc-100 text-zinc-700",
+  blue: "bg-sky-100 text-sky-800",
+  green: "bg-green-100 text-green-700",
+  amber: "bg-amber-100 text-amber-700",
+  red: "bg-red-100 text-red-700",
+  brand: "bg-brand-100 text-brand-700",
+};
+
+/** Priority badges (design 6.9): low green, medium amber, high brand, urgent red. */
+export const priorityTone: Record<Priority, BadgeColor> = {
+  low: "green",
+  medium: "amber",
+  high: "brand",
+  urgent: "red",
 };
 
 export const priorityLabel: Record<Priority, string> = {

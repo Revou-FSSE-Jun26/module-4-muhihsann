@@ -33,6 +33,23 @@
   --color-toast-error: #fb7185;
 
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Enter animations (FE-18: transform and opacity only). */
+  --animate-fade-in: fade-in 180ms ease-out;
+  --animate-modal-in: modal-in 220ms var(--ease-out-soft);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+  }
 }
 
 /* Primary buttons, the active menu item, and the today marker. */

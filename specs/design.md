@@ -63,7 +63,7 @@ RevoTask/
 │   ├── Procfile
 │   └── .env.example
 └── frontend/                  Next.js app (Vercel root directory)
-    ├── app/                   routes (see section 6)
+    ├── app/                   routes (see section 6), plus logout/route.ts (clears the session cookies)
     ├── components/
     │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile
     │   ├── layout/            Header, NotificationBell, AppToaster
@@ -71,8 +71,8 @@ RevoTask/
     │   ├── cards/             CardItem, AddCardForm, CardDetailModal
     │   └── comments/          CommentList, CommentItem, CommentForm
     ├── context/AuthContext.tsx
-    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce
-    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts
+    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion
+    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts
     ├── types/                 index.ts (every API response type: Board, Column, Card, Comment, Notification, User, ...)
     ├── app/globals.css        Tailwind 4 entry and the Iris @theme tokens
     ├── proxy.ts               auth redirects (Next.js 16 name for middleware)
@@ -475,16 +475,16 @@ sequenceDiagram
     L->>API: POST /api/auth/login
     API-->>L: { data: { token, expires_in, user } }
     L->>A: login(token, user)
-    A->>A: state + cookie "revotask_token" (max-age = expires_in, SameSite=Lax, Secure) + localStorage user
+    A->>A: state + cookie "revotask_token" (max-age = expires_in, SameSite=Lax, Secure) + cookie "revotask_user"
     L->>U: router.replace("/")
 ```
 
-- **Storage.** The token is kept in `AuthContext` state and mirrored to a `revotask_token` cookie so that `proxy.ts` and Server Components can read it. The user object goes to `localStorage` so a reload restores it without an extra request (R3.5).
+- **Storage.** The token is kept in `AuthContext` state and mirrored to a `revotask_token` cookie so that `proxy.ts` and Server Components can read it. The user object `{ id, name, email, created_at }` goes to a second cookie, `revotask_user`, with the same max-age, so a reload restores it without an extra request (R3.5). The root layout reads both cookies with `getServerSession()` (`lib/serverAuth.ts`) and passes them to `AuthProvider`, so the server and the browser render the same signed-in header on the first paint. A token whose `exp` has passed counts as no session.
 - **Trade-off.** The cookie is set by client JS, so it cannot be `httpOnly`, and an XSS bug could read it. I accept this for this version because the token expires in 24 hours, React escapes output by default, and the app renders no user HTML. An `httpOnly` cookie set by a Next.js route handler is the upgrade path.
 - **Redirects.** `proxy.ts` matches `/`, `/boards/:path*`, `/my-tasks`, `/profile`, `/activity`, `/calendar`, `/notes`, `/companies`, `/help`, and `/settings` (the protected pages in R3.1). With no cookie it redirects to `/login`. `/login` and `/register` redirect to `/` when a cookie exists.
-- **Server-side 401.** If a Server Component fetch throws `ApiError` 401 (for example an expired token), the page calls `redirect("/login")`.
-- **Client-side 401.** `useErrorHandler` calls `logout()` and then redirects to `/login` (R3.3).
-- **Logout.** `logout()` clears state, the cookie, and `localStorage`, then calls `router.replace("/login")`.
+- **Server-side 401.** Server Components fetch through `serverApi()` (`lib/serverAuth.ts`). With no session it calls `redirect("/login")`. If the API rejects the token with 401, it calls `redirect("/logout")`: the route handler `app/logout/route.ts` deletes both cookies and then redirects to `/login`. Nothing links to `/logout` with `<Link>`, because Next.js prefetches links.
+- **Client-side 401.** While signed in, `useErrorHandler` calls `logout()`, which redirects to `/login` (R3.3). While signed out (a wrong password on `/login`), it shows the server's message and stays on the page (R2.4).
+- **Logout.** `logout()` clears state and both cookies, then calls `router.replace("/login")` and `router.refresh()`.
 
 ### 6.3 API client (`lib/apiClient.ts`, FE-03)
 
@@ -508,7 +508,7 @@ export async function apiClient<T>(path: string, opts: {
 |---|---|---|
 | `useDragAndDrop(initialColumns)` | Card drag between columns (FE-09) | Native `draggable`, `onDragStart` stores card id in `dataTransfer`, `onDragOver` computes the drop index from the pointer Y against card midpoints, `onDrop` takes a snapshot → updates state → `PATCH /position` → applies `rebalanced` on success, or restores the snapshot and calls `handleError` on failure. Returns `{ columns, setColumns, dragHandlers, dropHandlers, draggingId }`. |
 | `useNotifications()` | Polling (FE-10) | Fetches on mount, then `setInterval(load, 30_000)`, cleared on unmount or logout. Exposes `{ items, unreadCount, markRead }`. `markRead` lowers the count optimistically. |
-| `useErrorHandler()` | Error to toast (FE-04) | 400 → server message; 401 → "Your session expired. Please log in again." + logout; 403 → "You don't have permission to do that."; 404 → "Not found."; 409 → server message; 0 → "Can't reach the server."; ≥500 → "Something went wrong. Please try again." |
+| `useErrorHandler()` | Error to toast (FE-04) | 400 → server message; 401 while signed in → "Your session expired. Please log in again." + logout, while signed out → server message, no logout (R2.4); 403 → "You don't have permission to do that."; 404 → "Not found."; 409 → server message; 0 → "Can't reach the server."; ≥500 → "Something went wrong. Please try again." |
 | `useDebounce(value, 300)` | Search (FE-11) | Returns the value 300 ms after it stops changing. |
 
 `lib/toast.ts` exports `showSuccess`, `showError`, and `showLoading`, which wrap `toast.success`, `toast.error`, and `toast.loading` from react-hot-toast.
@@ -518,7 +518,7 @@ export async function apiClient<T>(path: string, opts: {
 | Component | Props | Notes |
 |---|---|---|
 | `BaseButton` | `variant: "primary" \| "secondary" \| "destructive"`, `size?: "sm" \| "md"`, `loading?`, plus native button props | Shows a spinner and sets `disabled` while `loading`. Visible focus ring. |
-| `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "yellow" \| "red"`, `children` | Always renders text. Priority mapping: low → green, medium → yellow, high → red. |
+| `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "amber" \| "red" \| "brand"`, `icon?`, `children` | Always renders text; the icon is `aria-hidden`. Priority mapping from `priorityTone` (6.9): low → green, medium → amber, high → brand, urgent → red. |
 | `BaseModal` | `open`, `onClose`, `title`, `children` | Portal, overlay click closes, Escape closes, focus trap, focus returns to the trigger, `role="dialog"`, `aria-modal`, `aria-labelledby`. Full screen below `sm`, centered card above. |
 
 ### 6.6 Board Detail UI
@@ -670,7 +670,7 @@ Every acceptance criterion in `requirements.md` is listed. Task IDs are assigned
 | R3.2 | none | `Header` Logout → `/login` | 6.2 |
 | R3.3 | any route returning 401 | `useErrorHandler` | 6.2, 6.4 |
 | R3.4 | all non-public routes | none | 5.1 |
-| R3.5 | none | `AuthContext` (cookie + localStorage) | 6.2 |
+| R3.5 | none | `AuthContext` (token and user cookies) | 6.2 |
 | R4.1 | `POST /api/boards` | `/` `CreateBoardForm` | 5.4 |
 | R4.2 | `GET /api/boards` | `/` | 5.4 |
 | R4.3 | `PATCH /api/boards/<id>` | `/boards/[id]` header | 5.4 |

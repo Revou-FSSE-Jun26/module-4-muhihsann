@@ -378,3 +378,59 @@ def delete_card(card_id, user_id):
 > **Rule:** The brand colour is the `brand` scale defined with `@theme` in `app/globals.css` (Iris: ...) and the `bg-brand-gradient` utility (`#6366f1` to `#4338ca`, an `@utility` in the same file). Tailwind 4 has no JavaScript config file.
 
 **Why:** Tailwind 4 moved theme configuration into CSS. A `tailwind.config.ts` written to follow the old rule would be ignored, the `brand-*` classes would not exist, and every brand-coloured element would render unstyled with no build error. The rule's intent (one place for brand colours, no hex values in components) is unchanged; only the location moved.
+
+---
+
+## Round 11: Frontend foundation review (2026-11-28)
+
+**Trigger:** I reviewed the API client, `AuthContext`, the hooks, and the shared components (tasks 16, 18, 19.1–19.3) against design 6.2, 6.4, and 6.5 before writing the pages that depend on them. Following the design as written would have caused one infinite redirect, one hydration mismatch, a wrong-password message replaced by "session expired", and two contradictions inside the specs.
+
+### C-26: A rejected token goes through `/logout`, not straight to `/login` (`specs/design.md` 2, 6.2; `specs/tasks.md` 17, 23.1)
+
+**Before**
+> **Server-side 401.** If a Server Component fetch throws `ApiError` 401 (for example an expired token), the page calls `redirect("/login")`.
+
+**After**
+> **Server-side 401.** Server Components fetch through `serverApi()` (`lib/serverAuth.ts`). With no session it calls `redirect("/login")`. If the API rejects the token with 401, it calls `redirect("/logout")`: the route handler `app/logout/route.ts` deletes both cookies and then redirects to `/login`. Nothing links to `/logout` with `<Link>`, because Next.js prefetches links.
+
+**Why:** `proxy.ts` sends anyone who has a token cookie away from `/login` to `/` (6.2 Redirects). When the API rejects that token, for example after `JWT_SECRET_KEY` is rotated, the cookie is still there. `/` would redirect to `/login`, `/login` would redirect back to `/`, and the browser would stop with "too many redirects". A Server Component can't delete cookies, so a route handler has to clear them before the redirect. I also made `getServerSession()` treat a token whose `exp` has passed as no session, so the common case (a token older than 24 hours) never reaches the API at all.
+
+### C-27: The user object is stored in a cookie, not `localStorage` (`specs/design.md` 6.2, 9 R3.5)
+
+**Before**
+> **Storage.** The token is kept in `AuthContext` state and mirrored to a `revotask_token` cookie so that `proxy.ts` and Server Components can read it. The user object goes to `localStorage` so a reload restores it without an extra request (R3.5).
+
+**After**
+> **Storage.** The token is kept in `AuthContext` state and mirrored to a `revotask_token` cookie so that `proxy.ts` and Server Components can read it. The user object `{ id, name, email, created_at }` goes to a second cookie, `revotask_user`, with the same max-age, so a reload restores it without an extra request (R3.5). The root layout reads both cookies with `getServerSession()` (`lib/serverAuth.ts`) and passes them to `AuthProvider`, so the server and the browser render the same signed-in header on the first paint. A token whose `exp` has passed counts as no session.
+
+**Why:** The server can't read `localStorage`. With the user there, every page would render a signed-out header on the server, then swap in the name after hydration: a visible flash, and a React hydration-mismatch warning on every load. A second cookie with the same lifetime as the token lets the root layout render the name on the first paint. It holds only the fields `GET /api/users/me` already returns to this user, and no password field (BE-07).
+
+### C-28: Badge colours match the Iris theme table (`specs/design.md` 6.5)
+
+**Before**
+> | `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "yellow" \| "red"`, `children` | Always renders text. Priority mapping: low → green, medium → yellow, high → red. |
+
+**After**
+> | `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "amber" \| "red" \| "brand"`, `icon?`, `children` | Always renders text; the icon is `aria-hidden`. Priority mapping from `priorityTone` (6.9): low → green, medium → amber, high → brand, urgent → red. |
+
+**Why:** Design 6.5 and design 6.9 disagreed. 6.9 (written in round 8 with the Iris theme) maps high → brand and urgent → red; 6.5 predates the `urgent` priority and the Iris brand colour, so it had no colour for urgent and used red for high. Code generated from 6.5 would have shown High and Urgent cards in the same red. I kept 6.9, because it is the table FE-17 points to, and renamed `yellow` to `amber` to match the Tailwind palette the badge uses.
+
+### C-29: A 401 while signed out is not a session expiry (`specs/design.md` 6.2, 6.4)
+
+**Before**
+> **Client-side 401.** `useErrorHandler` calls `logout()` and then redirects to `/login` (R3.3).
+
+**After**
+> **Client-side 401.** While signed in, `useErrorHandler` calls `logout()`, which redirects to `/login` (R3.3). While signed out (a wrong password on `/login`), it shows the server's message and stays on the page (R2.4).
+
+**Why:** `POST /api/auth/login` answers a wrong password with 401. With the old rule, the login form would toast "Your session expired. Please log in again." to someone who never had a session, and R2.4 says a failed login shows the error on the page and stays there. The handler now looks at `isAuthenticated` first. While writing the code I had also reworded the 404 and network messages; I changed them back to the exact text in 6.4, since the design fixes the wording.
+
+### C-30: The shared-component test task asked for class checks (`specs/tasks.md` 18.4)
+
+**Before**
+> - [ ] 18.4 `__tests__/shared.test.tsx`: variant classes, disabled while loading, modal closes on Escape, focus moves into the modal
+
+**After**
+> - [x] 18.4 `__tests__/components/*.test.tsx`: each variant found by role and name, disabled and `aria-busy` while loading, modal closes on Escape, backdrop, and Close, focus moves into the modal, Tab stays inside, focus returns to the trigger · Guidelines: FE-16
+
+**Why:** FE-16 says component tests query by role or label, not by class. A test that asserts `bg-brand-gradient` breaks every time a style changes and proves nothing about what a user can do. The tests find each button by role and name and read its `data-variant`. I also split the single test file into one file per component, matching FE-15 (one component per file, predictable paths).
