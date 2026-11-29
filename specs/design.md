@@ -66,15 +66,16 @@ RevoTask/
     ├── app/                   routes (see section 6): (app)/ holds the signed-in pages and their shell layout;
     │                          login/, register/, logout/route.ts (clears the session cookies), not-found.tsx
     ├── components/
-    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, IconButton, MenuItem
-    │   ├── auth/              AuthShell, LoginForm, RegisterForm, FormAlert, SlowServerNotice
+    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, IconButton, MenuItem, FormAlert
+    │   ├── auth/              AuthShell, LoginForm, RegisterForm, SlowServerNotice
+    │   ├── dashboard/         StatCards
     │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster
     │   ├── boards/            BoardGrid, CreateBoardForm, KanbanBoard, KanbanColumn, AddColumnForm, AnalyticsPanel, MembersPanel, AddMemberForm, SearchInput
     │   ├── cards/             CardItem, AddCardForm, CardDetailModal
     │   └── comments/          CommentList, CommentItem, CommentForm
-    ├── context/AuthContext.tsx
+    ├── context/               AuthContext.tsx, ShellContext.tsx (opens the shared create-board form)
     ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion, useSlowRequest, useDismiss
-    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts, navigation.ts, lastBoard.ts, activity.ts, time.ts
+    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts, navigation.ts, lastBoard.ts, activity.ts, time.ts, format.ts
     ├── types/                 index.ts (every API response type: Board, Column, Card, Comment, Notification, User, ...)
     ├── app/globals.css        Tailwind 4 entry and the Iris @theme tokens
     ├── proxy.ts               auth redirects (Next.js 16 name for middleware)
@@ -449,7 +450,7 @@ Boards and cards match `ILIKE '%q%'` on the name or title. A `q` that looks like
 |---|---|---|---|---|
 | `/register` | `app/register/page.tsx` | Server shell, Client form | `POST /api/auth/register` | `AuthShell`, `RegisterForm` (client), `TextField`, `BaseButton` |
 | `/login` | `app/login/page.tsx` | Server shell, Client form | `POST /api/auth/login` | `AuthShell`, `LoginForm` (client), `TextField`, `BaseButton` |
-| `/` | `app/page.tsx` | **Server** | `GET /api/boards` | `BoardGrid`, `CreateBoardForm` in `BaseModal` |
+| `/` | `app/(app)/page.tsx` | **Server** | `GET /api/users/me/stats`, `GET /api/boards` (in parallel) | `StatCards`, `BoardGrid`; `CreateBoardForm` in `BaseModal`, mounted once in `AppShell` |
 | `/boards/[id]` | `app/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>` | `KanbanBoard` (client), `SearchInput`, `AddColumnForm`, `AnalyticsPanel` (admin only), `MembersPanel` |
 | (modal on `/boards/[id]`) | `components/cards/CardDetailModal.tsx` | Client | `GET/POST /api/cards/<id>/comments`, `PATCH/DELETE /api/comments/<id>`, `PATCH /api/cards/<id>` | `BaseModal` → card fields + `CommentList` + `CommentForm` |
 | `/my-tasks` | `app/my-tasks/page.tsx` | **Server** | `GET /api/cards?assignee=me` | grouped list, `BaseBadge`, `BaseButton` |
@@ -502,7 +503,7 @@ export async function apiClient<T>(path: string, opts: {
 2. Token: `opts.token`, or in the browser the token from the `revotask_token` cookie. Sent as `Authorization: Bearer <token>`.
 3. On a 2xx response it returns `json.data`, typed as `T`.
 4. On a non-2xx response it throws `new ApiError(status, json.error ?? "Request failed")` (`lib/errors.ts`). Network failures throw `ApiError(0, "Network error")`.
-5. Server-side calls use `cache: "no-store"` so boards are never served stale.
+5. Server-side calls use `cache: "no-store"` so boards are never served stale. `serverApi()` wraps the call in React's `cache()`, which lasts for one server render only: when the shell layout and the page both ask for `/api/boards`, the API is called once, and the next request fetches fresh data again.
 
 ### 6.4 Hooks
 
@@ -522,7 +523,7 @@ export async function apiClient<T>(path: string, opts: {
 
 | Component | Props | Notes |
 |---|---|---|
-| `BaseButton` | `variant: "primary" \| "secondary" \| "destructive"`, `size?: "sm" \| "md" \| "lg"`, `loading?`, plus native button props | Shows a spinner and sets `disabled` while `loading`. Visible focus ring. |
+| `BaseButton` | `variant: "primary" \| "secondary" \| "destructive" \| "dashed"`, `size?: "sm" \| "md" \| "lg" \| "tile"`, `loading?`, plus native button props | Shows a spinner and sets `disabled` while `loading`. Visible focus ring. |
 | `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "amber" \| "red" \| "brand"`, `icon?`, `children` | Always renders text; the icon is `aria-hidden`. Priority mapping from `priorityTone` (6.9): low → green, medium → amber, high → brand, urgent → red. |
 | `BaseModal` | `open`, `onClose`, `title`, `children` | Portal, overlay click closes, Escape closes, focus trap, focus returns to the trigger, `role="dialog"`, `aria-modal`, `aria-labelledby`. Full screen below `sm`, centered card above. |
 | `TextField` | `label`, `error?`, `hint?`, plus native input props (controlled by the parent) | Label linked to the input. The error, or else the hint, is linked with `aria-describedby`; an error also sets `aria-invalid` and `role="alert"` (FE-07). |

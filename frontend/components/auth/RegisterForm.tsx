@@ -6,7 +6,7 @@
  */
 import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import FormAlert from "@/components/auth/FormAlert";
+import FormAlert from "@/components/shared/FormAlert";
 import SlowServerNotice from "@/components/auth/SlowServerNotice";
 import BaseButton from "@/components/shared/BaseButton";
 import TextField from "@/components/shared/TextField";

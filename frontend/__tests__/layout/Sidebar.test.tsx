@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Sidebar from "@/components/layout/Sidebar";
 import { AuthProvider } from "@/context/AuthContext";
+import { ShellContext } from "@/context/ShellContext";
 import { LAST_BOARD_KEY } from "@/lib/lastBoard";
 import type { Activity, Board, User } from "@/types";
 
@@ -31,10 +32,14 @@ const recent: Activity[] = [
   },
 ];
 
+const openCreateBoard = jest.fn();
+
 function renderSidebar(props: Partial<Parameters<typeof Sidebar>[0]> = {}) {
   render(
     <AuthProvider initialToken="token" initialUser={user}>
-      <Sidebar boards={boards} recent={recent} open={false} onNavigate={jest.fn()} {...props} />
+      <ShellContext.Provider value={{ openCreateBoard }}>
+        <Sidebar boards={boards} recent={recent} open={false} onNavigate={jest.fn()} {...props} />
+      </ShellContext.Provider>
     </AuthProvider>,
   );
   return screen.getByRole("complementary", { name: "Main navigation" });
@@ -107,6 +112,14 @@ describe("Sidebar (R32.1)", () => {
     await userEvent.click(nav.getByRole("button", { name: "Group Collections" }));
 
     expect(nav.queryByRole("link", { name: /Marketing Q4/ })).not.toBeInTheDocument();
+  });
+
+  it("New board opens the create-board form (R32.1)", async () => {
+    const nav = within(renderSidebar());
+
+    await userEvent.click(nav.getByRole("button", { name: "New board" }));
+
+    expect(openCreateBoard).toHaveBeenCalledTimes(1);
   });
 
   it("logs out from the account menu (R3.2)", async () => {

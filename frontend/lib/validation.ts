@@ -47,6 +47,16 @@ export function validateLogin(values: Record<LoginField, string>): FieldErrors<L
   return errors;
 }
 
+/** Mirrors BoardNameSchema: 1 to 100 characters after trimming. */
+export const BOARD_NAME_MAX = 100;
+
+export function validateBoardName(name: string): string | undefined {
+  const value = name.trim();
+  if (!value) return "Enter a board name.";
+  if (value.length > BOARD_NAME_MAX) return `Use ${BOARD_NAME_MAX} characters or fewer.`;
+  return undefined;
+}
+
 export function hasErrors(errors: Record<string, string | undefined>): boolean {
   return Object.values(errors).some(Boolean);
 }

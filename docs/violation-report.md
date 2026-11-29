@@ -12,6 +12,7 @@ Rule I follow (from `.kiro/steering/project.md`): when generated code breaks a g
 | V-04 | `frontend/components/layout/AppToaster.tsx`, `frontend/app/layout.tsx` | FE-17 | Low | Fixed |
 | V-05 | `frontend/components/dev/ComponentShowcase.tsx`, `frontend/components/auth/AuthShell.tsx` | FE-19 | Low | Fixed |
 | V-06 | `frontend/components/layout/NotificationBell.tsx` | FE-05 | Low | Fixed |
+| V-07 | `frontend/components/boards/BoardGrid.tsx` | FE-05 | Low | Fixed |
 
 ---
 
@@ -209,3 +210,30 @@ Both files now use 14, the smallest allowed size, with no class override. The ba
 The Help link uses `iconButtonClasses()`, so it looks the same as the buttons without being a button.
 
 **Verified by:** `__tests__/layout/NotificationBell.test.tsx` (badge count, hidden at 0, click marks read and lowers the count, Escape closes) passes against the refactored component. A search of `components/layout` for `<button` now finds only the sidebar's disclosure toggles and menu triggers, which are composite controls with no shared equivalent (design 6.8).
+
+---
+
+## V-07: A one-off "New board" button
+
+**File:** `frontend/components/boards/BoardGrid.tsx` (before commit)
+**Guideline:** FE-05, "Do not write raw `<button className=\"...\">` in pages."
+
+**Generated code**
+```tsx
+<button type="button" onClick={openCreateBoard}
+        className="flex h-full min-h-[104px] w-full items-center justify-center gap-1.5 rounded-2xl border-[1.5px]
+                   border-dashed border-brand-300 bg-brand-50 text-sm font-semibold text-brand-600 ...">
+  <Plus aria-hidden="true" size={18} strokeWidth={1.75} /> New board
+</button>
+```
+
+**Problem:** The same rule V-06 caught, one commit later. `BaseButton` had no dashed style, so the generated code wrote one inline. The board page needs the same placeholder for Add card and Add column, so this would have become three copies. A repeat tells me the cause is the component library, not the one file: as long as a style is missing from `BaseButton`, generated code will keep writing it by hand.
+
+**Fix:** a `dashed` variant and a `tile` size on `BaseButton` (CHANGELOG C-38):
+```tsx
+<BaseButton variant="dashed" size="tile" onClick={openCreateBoard}>
+  <Plus aria-hidden="true" size={18} strokeWidth={1.75} /> New board
+</BaseButton>
+```
+
+**Verified by:** `__tests__/boards/BoardGrid.test.tsx` finds the button by role and name and checks it opens the form; the Dashboard browser check created a board through it. A search of `components/boards` and `components/dashboard` for `<button` returns nothing.

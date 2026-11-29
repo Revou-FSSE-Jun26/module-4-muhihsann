@@ -197,14 +197,14 @@ Legend: `[ ]` not started, `[x]` done.
   - ACs: R2.3, R2.4 · Design: 6.1, 6.2 · Guidelines: FE-07, FE-08
   - Test: `__tests__/auth/LoginForm.test.tsx`; route protection in `__tests__/auth/proxy.test.ts`; Logout in `__tests__/layout/Sidebar.test.tsx` (it moved to the sidebar's account menu in task 49)
 
-- [ ] **22. `/` Dashboard page** (`app/(app)/page.tsx`, Server Component)
+- [x] **22. `/` Dashboard page** (`app/(app)/page.tsx`, Server Component)
   - Also wires the sidebar's New board button in Group Collections to `CreateBoardForm` (R32.1).
   - Files: `components/boards/BoardGrid.tsx`, `components/boards/CreateBoardForm.tsx` (inside `BaseModal`)
   - `GET /api/boards` on the server, then `POST /api/boards` and `router.refresh()`.
   - ACs: R4.1, R4.2, R4.7 · Design: 6.1 · Guidelines: FE-02, FE-06
 
 - [ ] **23. `/boards/[id]` Board Detail page** (`app/(app)/boards/[id]/page.tsx`, Server Component)
-  - Also adds the top bar's member avatars and Create Task button, which opens `AddCardForm` (R32.3), and calls `rememberBoard()` so the sidebar's Task link opens this board next time.
+  - Also adds the top bar's member avatars and Create Task button, which opens `AddCardForm` (R32.3), and calls `rememberBoard()` so the sidebar's Task link opens this board next time, and renders `StatCards` under the board title (task 50, R22.3).
   - [ ] 23.1 Server fetch of `GET /api/boards/<id>`, and `notFound()` on 404, and `serverApi()` sends a 401 to `/logout` (6.2) · ACs: R5.2, R8.6 · Guidelines: FE-02
   - [ ] 23.2 `KanbanBoard.tsx`, `KanbanColumn.tsx`, `CardItem.tsx`: horizontal scroll layout, drag handlers from `useDragAndDrop`, `data-testid` hooks · ACs: R5.3, R7.6, R8.4, R8.5 · Guidelines: FE-09, FE-12, FE-14
   - [ ] 23.3 `AddColumnForm.tsx`, `AddCardForm.tsx` inside `BaseModal`; column rename, delete, and Move left/right (`PATCH /api/boards/<id>/columns/reorder`) · ACs: R6.1, R6.2, R6.3, R6.4, R6.6, R7.1 · Guidelines: FE-06
@@ -241,7 +241,8 @@ Legend: `[ ]` not started, `[x]` done.
   - Files: `components/layout/Sidebar.tsx` (with the drawer below 860 px), `components/layout/Header.tsx`, `app/layout.tsx` (full-viewport layout).
   - ACs: R32.1, R32.2, R32.3, R32.4 · Design: 6.8 · Guidelines: FE-12, FE-13
 
-- [ ] **50. Stat cards** (`components/dashboard/StatCards.tsx` on `/` and `/boards/[id]`)
+- [x] **50. Stat cards** (`components/dashboard/StatCards.tsx` on `/` and `/boards/[id]`)
+  - Done on `/`. The board page renders the same component in task 23.
   - ACs: R22.3 · Design: 6.8 · Guidelines: FE-02, FE-19
 
 - [ ] **51. Kanban visuals, motion, and role-aware controls**

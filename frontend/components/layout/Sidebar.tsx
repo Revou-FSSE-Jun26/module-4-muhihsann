@@ -18,6 +18,7 @@ import {
   ListChecks,
   LogOut,
   NotebookPen,
+  Plus,
   Settings,
   User,
   type LucideIcon,
@@ -25,9 +26,11 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import IconButton from "@/components/shared/IconButton";
 import IconTile from "@/components/shared/IconTile";
 import MenuItem from "@/components/shared/MenuItem";
 import { useAuth } from "@/context/AuthContext";
+import { useShell } from "@/context/ShellContext";
 import { useDismiss } from "@/hooks/useDismiss";
 import { activitySummary } from "@/lib/activity";
 import { cn } from "@/lib/cn";
@@ -73,12 +76,13 @@ function NavLink({
 }
 
 /** A titled list that the user can fold away (Recent Activities, Group Collections). */
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(true);
   const listId = useId();
   return (
     <section>
-      <h2>
+      <div className="flex items-center gap-1">
+      <h2 className="min-w-0 flex-1">
         <button
           type="button"
           aria-expanded={open}
@@ -95,6 +99,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
           {title}
         </button>
       </h2>
+      {action}
+      </div>
       <div id={listId} hidden={!open} className="mt-1 pl-4">
         {children}
       </div>
@@ -160,6 +166,7 @@ export default function Sidebar({
 }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+  const { openCreateBoard } = useShell();
   const [moreOpen, setMoreOpen] = useState(() => isActive(pathname, "/my-tasks") || isActive(pathname, "/profile"));
   const moreId = useId();
   const lastBoard = useSyncExternalStore(subscribeLastBoard, readLastBoard, () => null);
@@ -277,7 +284,14 @@ export default function Sidebar({
         )}
       </Section>
 
-      <Section title="Group Collections">
+      <Section
+        title="Group Collections"
+        action={
+          <IconButton label="New board" size="sm" onClick={openCreateBoard}>
+            <Plus aria-hidden="true" size={14} strokeWidth={1.75} />
+          </IconButton>
+        }
+      >
         {boards.length === 0 ? (
           <p className="px-2 py-1 text-xs text-ink-400">No boards yet.</p>
         ) : (

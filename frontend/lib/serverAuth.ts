@@ -6,6 +6,7 @@ import "server-only";
 
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 import { apiClient } from "@/lib/apiClient";
 import { isTokenExpired, parseUserCookie, TOKEN_COOKIE, USER_COOKIE } from "@/lib/auth";
@@ -34,14 +35,21 @@ export async function getServerToken(): Promise<string | null> {
  * No session: go to /login. The API rejects the token (401, for example after the secret
  * key changed): go to /logout, which deletes the cookies first. Redirecting straight to
  * /login would loop, because /login sends anyone with a cookie back to / (CHANGELOG C-26).
+ *
+ * Wrapped in React's cache(): within one page render, the same path is fetched once, so the
+ * shell layout and a page that both need /api/boards share one request (design 6.3).
  */
-export async function serverApi<T>(path: string): Promise<T> {
+const cachedGet = cache(async (path: string): Promise<unknown> => {
   const token = await getServerToken();
   if (!token) redirect("/login");
   try {
-    return await apiClient<T>(path, { token });
+    return await apiClient<unknown>(path, { token });
   } catch (error) {
     if (isApiError(error) && error.statusCode === 401) redirect("/logout");
     throw error;
   }
+});
+
+export async function serverApi<T>(path: string): Promise<T> {
+  return (await cachedGet(path)) as T;
 }

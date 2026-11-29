@@ -10,7 +10,6 @@ import { usePathname } from "next/navigation";
 import NotificationBell from "@/components/layout/NotificationBell";
 import { SIDEBAR_ID } from "@/components/layout/Sidebar";
 import IconButton, { iconButtonClasses } from "@/components/shared/IconButton";
-import { cn } from "@/lib/cn";
 import { crumbFor } from "@/lib/navigation";
 import type { Board } from "@/types";
 
@@ -53,9 +52,12 @@ export default function Header({
 
       <div className="ml-auto flex items-center gap-1.5">
         <NotificationBell />
-        <Link href="/help" aria-label="Help and support" className={cn(iconButtonClasses(), "hidden sm:inline-grid")}>
-          <Headset aria-hidden="true" size={18} strokeWidth={1.75} />
-        </Link>
+        {/* Hidden on phones by a wrapper: a display class on the link would fight inline-grid. */}
+        <span className="hidden sm:contents">
+          <Link href="/help" aria-label="Help and support" className={iconButtonClasses()}>
+            <Headset aria-hidden="true" size={18} strokeWidth={1.75} />
+          </Link>
+        </span>
       </div>
     </header>
   );

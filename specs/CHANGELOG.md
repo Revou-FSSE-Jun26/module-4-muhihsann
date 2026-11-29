@@ -504,3 +504,33 @@ def delete_card(card_id, user_id):
 > - [x] **49. App shell** — Search (task 60), New board (task 22), Create Task and member avatars (task 23) are wired where those forms are built.
 
 **Why:** Search, New board, and Create Task each open a form that doesn't exist yet, and member avatars need the board page's member list. A button that does nothing tells the user the app is broken, so I left them out rather than ship dead controls, and added each one to the task that builds what it opens. R32 is complete when tasks 22, 23, and 60 are.
+
+---
+
+## Round 14: Dashboard (2026-11-29)
+
+**Trigger:** I built the Dashboard (tasks 22, 50) and checked it in Edge against the live API: the five stat cards against `GET /api/users/me/stats`, and a board created through the form.
+
+### C-37: The Dashboard fetches stats too, and shares one board request with the shell (`specs/design.md` 6.1, 6.3)
+
+**Before**
+> | `/` | `app/page.tsx` | **Server** | `GET /api/boards` | `BoardGrid`, `CreateBoardForm` in `BaseModal` |
+>
+> 5. Server-side calls use `cache: "no-store"` so boards are never served stale.
+
+**After**
+> | `/` | `app/(app)/page.tsx` | **Server** | `GET /api/users/me/stats`, `GET /api/boards` (in parallel) | `StatCards`, `BoardGrid`; `CreateBoardForm` in `BaseModal`, mounted once in `AppShell` |
+>
+> 5. Server-side calls use `cache: "no-store"` so boards are never served stale. `serverApi()` wraps the call in React's `cache()`, which lasts for one server render only: when the shell layout and the page both ask for `/api/boards`, the API is called once, and the next request fetches fresh data again.
+
+**Why:** R22.3 puts the stat cards on `/`, but the page row only listed `GET /api/boards`. And since round 13 the shell layout also fetches `/api/boards`, so the Dashboard would have asked the slow free API for the same list twice on every load. React's `cache()` is scoped to a single render, so it removes the duplicate without serving stale boards, which the `no-store` rule exists to prevent.
+
+### C-38: A dashed "add" button and a tile size for `BaseButton` (`specs/design.md` 6.5)
+
+**Before**
+> | `BaseButton` | `variant: "primary" \| "secondary" \| "destructive"`, `size?: "sm" \| "md" \| "lg"`, ...
+
+**After**
+> | `BaseButton` | `variant: "primary" \| "secondary" \| "destructive" \| "dashed"`, `size?: "sm" \| "md" \| "lg" \| "tile"`, ...
+
+**Why:** The New board tile in the mock is a dashed placeholder the size of a board tile, and the board page needs the same look for Add card and Add column. Adding it to `BaseButton` keeps it in one place (FE-05, see V-07). I also moved the corner radius out of the button's base classes into each size. `cn()` joins classes without resolving conflicts, so a tile's `rounded-2xl` next to the base `rounded-[10px]` would have depended on CSS order, the same bug round 13 found with the login button's height.
