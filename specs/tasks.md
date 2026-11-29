@@ -182,7 +182,7 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 19.2 `hooks/useDebounce.ts`: 300 ms · ACs: R14.1 · Design: 6.4 · Guidelines: FE-11
   - [x] 19.3 `lib/ordering.ts`: midpoint, top, bottom, and append orders · ACs: R8.4 · Design: 4 · Guidelines: DB-03
   - [ ] 19.4 `hooks/useDragAndDrop.ts`: native HTML5 drag-and-drop, snapshot, optimistic move, `PATCH /api/cards/<id>/position`, apply `rebalanced`, revert on error · ACs: R8.4, R8.5, R8.7 · Design: 6.4 · Guidelines: FE-09
-  - [ ] 19.5 `hooks/useNotifications.ts`: fetch on mount, then every 30 s, clean up the interval, `markRead` · ACs: R10.5, R10.7 · Design: 6.4 · Guidelines: FE-10
+  - [x] 19.5 `hooks/useNotifications.ts`: fetch on mount, then every 30 s, clean up the interval, `markRead` · ACs: R10.5, R10.7 · Design: 6.4 · Guidelines: FE-10
   - [ ] 19.6 `__tests__/hooks/useDragAndDrop.test.tsx`: reverts when `apiClient` rejects. (`useErrorHandler` and `lib/ordering` tests already live in `__tests__/hooks/` and `__tests__/lib/`.)
 
 ## Phase D: Frontend pages
@@ -195,14 +195,16 @@ Legend: `[ ]` not started, `[x]` done.
 - [x] **21. `/login` page** (`app/login/page.tsx`, `components/auth/LoginForm.tsx`)
   - `POST /api/auth/login`, store the token in `AuthContext`, redirect to `/`, show the error on the page on failure.
   - ACs: R2.3, R2.4 · Design: 6.1, 6.2 · Guidelines: FE-07, FE-08
-  - Test: `__tests__/auth/LoginForm.test.tsx`; route protection in `__tests__/auth/proxy.test.ts`; Logout in `__tests__/auth/Header.test.tsx`
+  - Test: `__tests__/auth/LoginForm.test.tsx`; route protection in `__tests__/auth/proxy.test.ts`; Logout in `__tests__/layout/Sidebar.test.tsx` (it moved to the sidebar's account menu in task 49)
 
-- [ ] **22. `/` Dashboard page** (`app/page.tsx`, Server Component)
+- [ ] **22. `/` Dashboard page** (`app/(app)/page.tsx`, Server Component)
+  - Also wires the sidebar's New board button in Group Collections to `CreateBoardForm` (R32.1).
   - Files: `components/boards/BoardGrid.tsx`, `components/boards/CreateBoardForm.tsx` (inside `BaseModal`)
   - `GET /api/boards` on the server, then `POST /api/boards` and `router.refresh()`.
   - ACs: R4.1, R4.2, R4.7 · Design: 6.1 · Guidelines: FE-02, FE-06
 
-- [ ] **23. `/boards/[id]` Board Detail page** (`app/boards/[id]/page.tsx`, Server Component)
+- [ ] **23. `/boards/[id]` Board Detail page** (`app/(app)/boards/[id]/page.tsx`, Server Component)
+  - Also adds the top bar's member avatars and Create Task button, which opens `AddCardForm` (R32.3), and calls `rememberBoard()` so the sidebar's Task link opens this board next time.
   - [ ] 23.1 Server fetch of `GET /api/boards/<id>`, and `notFound()` on 404, and `serverApi()` sends a 401 to `/logout` (6.2) · ACs: R5.2, R8.6 · Guidelines: FE-02
   - [ ] 23.2 `KanbanBoard.tsx`, `KanbanColumn.tsx`, `CardItem.tsx`: horizontal scroll layout, drag handlers from `useDragAndDrop`, `data-testid` hooks · ACs: R5.3, R7.6, R8.4, R8.5 · Guidelines: FE-09, FE-12, FE-14
   - [ ] 23.3 `AddColumnForm.tsx`, `AddCardForm.tsx` inside `BaseModal`; column rename, delete, and Move left/right (`PATCH /api/boards/<id>/columns/reorder`) · ACs: R6.1, R6.2, R6.3, R6.4, R6.6, R7.1 · Guidelines: FE-06
@@ -215,7 +217,7 @@ Legend: `[ ]` not started, `[x]` done.
   - [ ] 24.1 `BaseModal` shell with card fields (title, description, priority, assignee, complete toggle, delete) and a "Move to column" select · ACs: R7.2, R7.3, R7.5, R9.8 · Guidelines: FE-06, FE-13
   - [ ] 24.2 `components/comments/CommentList.tsx`, `CommentItem.tsx` (edit in place, owner-only controls), `CommentForm.tsx` (`POST /api/cards/<id>/comments`) · ACs: R9.1, R9.4, R9.5, R9.6, R9.8, R9.9 · Guidelines: FE-07
 
-- [ ] **25. `NotificationBell.tsx`** (`components/layout/`)
+- [x] **25. `NotificationBell.tsx`** (`components/layout/`)
   - Unread badge (hidden at 0), dropdown list, click marks a notification as read. `aria-label` includes the count.
   - ACs: R10.6, R10.7 · Design: 6.1 · Guidelines: FE-10, FE-13
   - Test: `__tests__/NotificationBell.test.tsx` shows the count and hides it at 0
@@ -234,7 +236,8 @@ Legend: `[ ]` not started, `[x]` done.
   - Files: `app/globals.css` (`@theme` with the `brand` scale, `@utility bg-brand-gradient`), `lib/theme.ts` (`columnTone`, `priorityTone`), `components/shared/IconTile.tsx`, the `lucide-react` package.
   - ACs: R33.1 · Design: 6.9 · Guidelines: FE-17, FE-19
 
-- [ ] **49. App shell**
+- [x] **49. App shell**
+  - Done: sidebar, drawer, top bar with breadcrumbs, bell, and Help, `app/(app)/layout.tsx`. Four controls need forms that don't exist yet and are wired where those forms are built: Search (task 60), New board (task 22), Create Task and member avatars (task 23).
   - Files: `components/layout/Sidebar.tsx` (with the drawer below 860 px), `components/layout/Header.tsx`, `app/layout.tsx` (full-viewport layout).
   - ACs: R32.1, R32.2, R32.3, R32.4 · Design: 6.8 · Guidelines: FE-12, FE-13
 
@@ -270,6 +273,7 @@ Legend: `[ ]` not started, `[x]` done.
   - ACs: R29.3 · Design: 6.1 · Guidelines: FE-05, FE-07
 
 - [ ] **60. Search palette** (`components/layout/SearchPalette.tsx`, Ctrl+K)
+  - Also adds the Search button to the top of the sidebar (R32.1).
   - ACs: R30.3 · Design: 6.8 · Guidelines: FE-06, FE-11
 
 - [ ] **61. CardDetailModal additions**: due date, Log time, and read-only fields for Users

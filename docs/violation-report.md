@@ -11,6 +11,7 @@ Rule I follow (from `.kiro/steering/project.md`): when generated code breaks a g
 | V-03 | `backend/app/blueprints/companies/service.py` | DB-05 | Low | Fixed |
 | V-04 | `frontend/components/layout/AppToaster.tsx`, `frontend/app/layout.tsx` | FE-17 | Low | Fixed |
 | V-05 | `frontend/components/dev/ComponentShowcase.tsx`, `frontend/components/auth/AuthShell.tsx` | FE-19 | Low | Fixed |
+| V-06 | `frontend/components/layout/NotificationBell.tsx` | FE-05 | Low | Fixed |
 
 ---
 
@@ -176,3 +177,35 @@ I removed `themeColor` from `layout.tsx`: it only tints the mobile browser bar, 
 Both files now use 14, the smallest allowed size, with no class override. The badge already centres its icon, and at 14 px it still fits the badge's line height.
 
 **Verified by:** a search of `frontend/components` and `frontend/app` for `size={` returns only 14, 16, 18, and 20, and a search for `size-` on lucide icons returns nothing. The badges look right in the showcase and auth-page screenshots.
+
+---
+
+## V-06: Raw buttons in a feature component
+
+**File:** `frontend/components/layout/NotificationBell.tsx` (before commit)
+**Guideline:** FE-05, "Pages and features use them for all buttons, badges, and modal shells. Do not write raw `<button className=\"...\">` in pages."
+
+**Generated code**
+```tsx
+<button type="button" data-testid="notification-bell" aria-label={label}
+        className="relative grid size-9 place-items-center rounded-[11px] text-ink-700 ...">
+  <Bell aria-hidden="true" size={18} strokeWidth={1.75} />
+</button>
+...
+<button type="button" onClick={() => onPick(n)}
+        className="flex w-full items-start gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-sm hover:bg-surface">
+```
+
+**Problem:** `BaseButton` has no icon-only form, so the generated bell wrote its own button styles twice: once for the bell and once for each notification row. The top bar's menu button, the Help link, and the sidebar menus would have needed the same styles again, so hover, focus, and disabled behaviour would drift between copies, which is the reason FE-05 exists.
+
+**Fix:** two shared components (CHANGELOG C-35):
+```tsx
+<IconButton label={`Notifications, ${unreadCount} unread`} data-testid="notification-bell" ...>
+  <Bell aria-hidden="true" size={18} strokeWidth={1.75} />
+</IconButton>
+...
+<MenuItem wrap onClick={() => onPick(n)} icon={<span className="... rounded-full" />}>...</MenuItem>
+```
+The Help link uses `iconButtonClasses()`, so it looks the same as the buttons without being a button.
+
+**Verified by:** `__tests__/layout/NotificationBell.test.tsx` (badge count, hidden at 0, click marks read and lowers the count, Escape closes) passes against the refactored component. A search of `components/layout` for `<button` now finds only the sidebar's disclosure toggles and menu triggers, which are composite controls with no shared equivalent (design 6.8).

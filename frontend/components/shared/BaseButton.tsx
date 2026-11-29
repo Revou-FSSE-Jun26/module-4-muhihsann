@@ -4,7 +4,7 @@ import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/cn";
 
 export type ButtonVariant = "primary" | "secondary" | "destructive";
-export type ButtonSize = "sm" | "md";
+export type ButtonSize = "sm" | "md" | "lg";
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-brand-gradient text-white shadow-md shadow-brand-600/30 hover:-translate-y-px hover:shadow-lg",
@@ -15,6 +15,7 @@ const variants: Record<ButtonVariant, string> = {
 const sizes: Record<ButtonSize, string> = {
   sm: "h-8 px-3 text-xs",
   md: "h-9 px-3.5 text-sm",
+  lg: "h-10 px-4 text-sm", // full-width form submits
 };
 
 export interface BaseButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

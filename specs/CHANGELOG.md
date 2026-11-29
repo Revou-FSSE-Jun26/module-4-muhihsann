@@ -470,3 +470,37 @@ def delete_card(card_id, user_id):
 **After:** `TextField` (6.5), `useSlowRequest` (6.4), `lib/validation.ts`, and `components/auth/` (2).
 
 **Why:** Every later form (board, card, note, company, profile, password) needs the same labelled input with a linked error, so it belongs in `components/shared/` next to `BaseButton` (FE-05) instead of being rebuilt per form. The slow-request notice comes from the live test: the first request after Render's free server sleeps took 37 s, and a button spinning that long with no explanation looks broken. `lib/validation.ts` keeps the form limits next to each other and equal to the backend's `RegisterSchema` (name 1–100, password 8–128).
+
+---
+
+## Round 13: App shell (2026-11-29)
+
+**Trigger:** I built the sidebar, the top bar, and the notification bell (tasks 49, 25, 19.5) and checked them in Edge as a demo user with two boards and three notifications on the live API.
+
+### C-34: The shell is a route-group layout, not the root layout (`specs/design.md` 2, 6.1, 6.8; `specs/tasks.md` 22, 23)
+
+**Before**
+> `app/layout.tsx` wraps every page in `AuthProvider` and `<Toaster />`, and renders `Header` (logo, My Tasks and Profile links, `NotificationBell`, Logout) on authenticated pages.
+
+**After**
+> `app/layout.tsx` wraps every page in `AuthProvider` and `<Toaster />`. The signed-in pages live in the route group `app/(app)/`, so their files are `app/(app)/<route>/page.tsx`; a route group adds a layout without changing any URL. `app/(app)/layout.tsx` fetches the user's boards and the three newest activities on the server and renders `AppShell` (`Sidebar` + `Header`, section 6.8) around the page. `/login` and `/register` sit outside the group, so they have no shell.
+
+**Why:** The root layout also wraps `/login` and `/register`, which must not show a sidebar. A route group gives the signed-in pages their own layout with no change to any URL, and that layout is a Server Component, so the boards and recent activity for the sidebar are fetched once on the server instead of after the page loads (FE-02). The file paths in tasks 22 and 23 now point into `app/(app)/`.
+
+### C-35: Two shared controls for icon buttons and menu rows (`specs/design.md` 6.5)
+
+**Before:** `components/shared/` had no icon-only button and no menu row.
+
+**After:** `IconButton` (label required) and `MenuItem` (link or button).
+
+**Why:** The bell, the menu button, and later the card and column menus are all icon-only buttons, and the bell and both sidebar menus are lists of rows. Without shared components each one would be a raw `<button className>`, which FE-05 rules out (see V-06). Requiring `label` on `IconButton` also means an icon-only control can't be written without an accessible name (FE-13).
+
+### C-36: Four shell controls are wired with the forms they open (`specs/tasks.md` 22, 23, 49, 60)
+
+**Before**
+> - [ ] **49. App shell** ... ACs: R32.1, R32.2, R32.3, R32.4
+
+**After**
+> - [x] **49. App shell** — Search (task 60), New board (task 22), Create Task and member avatars (task 23) are wired where those forms are built.
+
+**Why:** Search, New board, and Create Task each open a form that doesn't exist yet, and member avatars need the board page's member list. A button that does nothing tells the user the app is broken, so I left them out rather than ship dead controls, and added each one to the task that builds what it opens. R32 is complete when tasks 22, 23, and 60 are.

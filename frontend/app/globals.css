@@ -32,6 +32,8 @@
   --color-toast-success: #4ade80;
   --color-toast-error: #fb7185;
 
+  /* R32.2: below 860 px the sidebar becomes a drawer. Used as the `shell:` variant. */
+  --breakpoint-shell: 860px;
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Enter animations (FE-18: transform and opacity only). */

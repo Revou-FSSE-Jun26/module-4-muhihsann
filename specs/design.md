@@ -63,17 +63,18 @@ RevoTask/
 │   ├── Procfile
 │   └── .env.example
 └── frontend/                  Next.js app (Vercel root directory)
-    ├── app/                   routes (see section 6), plus logout/route.ts (clears the session cookies)
+    ├── app/                   routes (see section 6): (app)/ holds the signed-in pages and their shell layout;
+    │                          login/, register/, logout/route.ts (clears the session cookies), not-found.tsx
     ├── components/
-    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField
+    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, IconButton, MenuItem
     │   ├── auth/              AuthShell, LoginForm, RegisterForm, FormAlert, SlowServerNotice
-    │   ├── layout/            Header, NotificationBell, AppToaster
+    │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster
     │   ├── boards/            BoardGrid, CreateBoardForm, KanbanBoard, KanbanColumn, AddColumnForm, AnalyticsPanel, MembersPanel, AddMemberForm, SearchInput
     │   ├── cards/             CardItem, AddCardForm, CardDetailModal
     │   └── comments/          CommentList, CommentItem, CommentForm
     ├── context/AuthContext.tsx
-    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion, useSlowRequest
-    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts
+    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion, useSlowRequest, useDismiss
+    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts, navigation.ts, lastBoard.ts, activity.ts, time.ts
     ├── types/                 index.ts (every API response type: Board, Column, Card, Comment, Notification, User, ...)
     ├── app/globals.css        Tailwind 4 entry and the Iris @theme tokens
     ├── proxy.ts               auth redirects (Next.js 16 name for middleware)
@@ -460,7 +461,7 @@ Boards and cards match `ILIKE '%q%'` on the name or title. A `q` that looks like
 | `/help` | `app/help/page.tsx` | **Server** | none | static sections |
 | `/settings` | `app/settings/page.tsx` | Client | `PATCH /api/users/me/password` | `PasswordForm`, `BaseButton` |
 
-`app/layout.tsx` wraps every page in `AuthProvider` and `<Toaster />`, and renders `Header` (logo, My Tasks and Profile links, `NotificationBell`, Logout) on authenticated pages.
+`app/layout.tsx` wraps every page in `AuthProvider` and `<Toaster />`. The signed-in pages live in the route group `app/(app)/`, so their files are `app/(app)/<route>/page.tsx`; a route group adds a layout without changing any URL. `app/(app)/layout.tsx` fetches the user's boards and the three newest activities on the server and renders `AppShell` (`Sidebar` + `Header`, section 6.8) around the page. `/login` and `/register` sit outside the group, so they have no shell.
 
 Server Component pages pass their data to a Client Component as initial props. After a mutation, the client updates its own state, and Dashboard calls `router.refresh()` to re-run the server fetch.
 
@@ -521,10 +522,12 @@ export async function apiClient<T>(path: string, opts: {
 
 | Component | Props | Notes |
 |---|---|---|
-| `BaseButton` | `variant: "primary" \| "secondary" \| "destructive"`, `size?: "sm" \| "md"`, `loading?`, plus native button props | Shows a spinner and sets `disabled` while `loading`. Visible focus ring. |
+| `BaseButton` | `variant: "primary" \| "secondary" \| "destructive"`, `size?: "sm" \| "md" \| "lg"`, `loading?`, plus native button props | Shows a spinner and sets `disabled` while `loading`. Visible focus ring. |
 | `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "amber" \| "red" \| "brand"`, `icon?`, `children` | Always renders text; the icon is `aria-hidden`. Priority mapping from `priorityTone` (6.9): low → green, medium → amber, high → brand, urgent → red. |
 | `BaseModal` | `open`, `onClose`, `title`, `children` | Portal, overlay click closes, Escape closes, focus trap, focus returns to the trigger, `role="dialog"`, `aria-modal`, `aria-labelledby`. Full screen below `sm`, centered card above. |
 | `TextField` | `label`, `error?`, `hint?`, plus native input props (controlled by the parent) | Label linked to the input. The error, or else the hint, is linked with `aria-describedby`; an error also sets `aria-invalid` and `role="alert"` (FE-07). |
+| `IconButton` | `label` (required), `variant?: "ghost" \| "boxed"`, `size?: "sm" \| "md"` | Icon-only button; `label` is the accessible name (FE-13). `iconButtonClasses()` gives a `<Link>` the same look. |
+| `MenuItem` | `href?` or `onClick`, `icon?`, `tone?: "default" \| "danger"`, `wrap?` | One dropdown row: a link with `href`, a button otherwise. Used by the bell and the sidebar menus. |
 
 ### 6.6 Board Detail UI
 
@@ -570,7 +573,9 @@ export async function apiClient<T>(path: string, opts: {
 
 - **Top bar:** breadcrumbs, member avatars on board pages, `NotificationBell`, a Help button, and Create Task. Create Task opens `AddCardForm` for the current board, or a board picker first on other pages.
 - **Stat cards (R22.3):** `StatCards` sits under the greeting on `/` and `/boards/[id]`, with data from `GET /api/users/me/stats`.
-- **Layout:** the app fills the viewport. The sidebar is `sticky top-0 h-screen` and scrolls on its own. Below 860 px it becomes a drawer opened by a menu button.
+- **Layout:** the app fills the viewport. The sidebar is `sticky top-0 h-dvh` and scrolls on its own. Below 860 px (the `shell` breakpoint in `globals.css`) it becomes a drawer opened by a menu button; Escape, the backdrop, or any link closes it, and while it is closed it is `invisible`, so Tab skips it.
+- **Menus:** the workspace menu, the account menu, and the bell close on Escape or a click outside (`hooks/useDismiss.ts`). Menu triggers that show visible text (workspace, account) take their accessible name from that text, not an `aria-label`. These triggers, the fold-away section headers, and More are written in place in `Sidebar.tsx`: they are disclosure and menu controls with their own layout, not actions, so `BaseButton` and `IconButton` don't fit them.
+- **Bell (task 25):** `useNotifications` polls `GET /api/notifications?per_page=10`. A failed background poll is silent and retried 30 s later; a 401 goes through `useErrorHandler`, which logs the user out.
 
 ### 6.9 Theme: Iris (R33.1, FE-17)
 

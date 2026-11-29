@@ -96,7 +96,7 @@ export default function LoginForm() {
         error={errors.password}
       />
       {formError && <FormAlert message={formError} />}
-      <BaseButton type="submit" loading={submitting} className="h-10 w-full">
+      <BaseButton type="submit" size="lg" loading={submitting} className="w-full">
         Log in
       </BaseButton>
       <SlowServerNotice show={slow} />

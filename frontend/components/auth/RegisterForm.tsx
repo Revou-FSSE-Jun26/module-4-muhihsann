@@ -119,7 +119,7 @@ export default function RegisterForm() {
         hint={`At least ${PASSWORD_MIN} characters.`}
       />
       {formError && <FormAlert message={formError} />}
-      <BaseButton type="submit" loading={submitting} className="h-10 w-full">
+      <BaseButton type="submit" size="lg" loading={submitting} className="w-full">
         Create account
       </BaseButton>
       <SlowServerNotice show={slow} />
