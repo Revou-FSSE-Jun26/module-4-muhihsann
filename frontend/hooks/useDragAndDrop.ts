@@ -151,21 +151,45 @@ export function useDragAndDrop(
     flip.capture({ from, duration: 220 });
     setColumns(moveCard(board, card.id, target.id, order));
     clear();
+    await save(card, target.id, order);
+  }
+
+  /** PATCH the new position; on failure fly the card back to its old place and shake it (R8.5). */
+  async function save(card: Card, columnId: string, order: number): Promise<boolean> {
     setSavingId(card.id);
     try {
       const result = await apiClient<MoveResult>(`/api/cards/${card.id}/position`, {
         method: "PATCH",
-        body: { column_id: target.id, order },
+        body: { column_id: columnId, order },
       });
       setColumns((current) => applyMoveResult(current, result));
+      return true;
     } catch (error) {
-      // Put the card back where it was (its old column and order), fly it there, then shake.
       flip.capture({ duration: 560, afterIds: [card.id], after: shake });
       setColumns((current) => moveCard(current, card.id, card.column_id, card.order));
       handleError(error);
+      return false;
     } finally {
       setSavingId(null);
     }
+  }
+
+  /**
+   * Move a card to the end of another column without dragging: the keyboard path in
+   * CardDetailModal (FE-13). The card flies to its new column (R33.3).
+   */
+  async function moveTo(cardId: string, columnId: string): Promise<boolean> {
+    const board = columnsRef.current;
+    const card = board.flatMap((c) => c.cards).find((c) => c.id === cardId);
+    const target = board.find((c) => c.id === columnId);
+    if (!card || !target || card.column_id === columnId) return false;
+    const order = orderAtIndex(
+      target.cards.map((c) => c.order),
+      target.cards.length,
+    );
+    flip.capture({ duration: 560 });
+    setColumns(moveCard(board, card.id, target.id, order));
+    return save(card, target.id, order);
   }
 
   function cardHandlers(card: Card, columnId: string, index: number) {
@@ -242,6 +266,7 @@ export function useDragAndDrop(
     ghostRef: ghostRefCallback,
     savingId,
     flip,
+    moveTo,
     cardHandlers,
     columnHandlers,
   };

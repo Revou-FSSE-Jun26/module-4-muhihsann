@@ -77,6 +77,25 @@ export function validateCard(values: { title: string; description: string }): Fi
   return errors;
 }
 
+/** Mirrors CommentCreateSchema: 1 to 2000 characters after trimming. */
+export function validateComment(content: string): string | undefined {
+  const value = content.trim();
+  if (!value) return "Write a comment first.";
+  if (value.length > 2000) return "Use 2000 characters or fewer.";
+  return undefined;
+}
+
+/** Mirrors TimeEntryCreateSchema: whole minutes from 1 to 1440, note up to 200. */
+export function validateTime(values: { minutes: string; note: string }): FieldErrors<"minutes" | "note"> {
+  const errors: FieldErrors<"minutes" | "note"> = {};
+  const minutes = Number(values.minutes);
+  if (!/^\d+$/.test(values.minutes.trim()) || minutes < 1 || minutes > 1440) {
+    errors.minutes = "Enter whole minutes from 1 to 1440.";
+  }
+  if (values.note.trim().length > 200) errors.note = "Use 200 characters or fewer.";
+  return errors;
+}
+
 export function hasErrors(errors: Record<string, string | undefined>): boolean {
   return Object.values(errors).some(Boolean);
 }

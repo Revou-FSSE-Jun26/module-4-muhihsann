@@ -570,3 +570,29 @@ def delete_card(card_id, user_id):
 > Filter is done. The Kanban / Timeline / Calendar tabs come with tasks 53 and 54, so no tab leads to an empty view.
 
 **Why:** Same reason as C-36. Timeline and Calendar aren't built, and a tab that opens nothing looks broken.
+
+---
+
+## Round 16: Card details (2026-11-30)
+
+**Trigger:** I built `CardDetailModal` with comments and time logging (tasks 24, 61) and checked it in Edge against the live API, as an Admin (Muhamad Ihsan) and as a User (Daniel Lim).
+
+### C-42: "Move to column" became the Status field, and the whole card opens it (`specs/design.md` 6.6)
+
+**Before**
+> **Card click** opens `CardDetailModal`. **Keyboard path (FE-13):** the modal has a "Move to column" `<select>` that calls the same position endpoint, appending the card to the chosen column.
+
+**After**
+> **Card click** anywhere on the card opens `CardDetailModal`; the card's title is a button, so keyboard users Tab to it and press Enter. **Keyboard path (FE-13):** the modal's **Status** `<select>` (one option per column) calls the same position endpoint, appending the card to the chosen column; the card flies there (R33.3) and flies back if the save fails.
+
+**Why:** In the modal the column is the card's status (Not Started, In Progress, ...), and R19.7 already calls the field Status, so the design now uses that name. The design didn't say how a keyboard user reaches the modal at all; a card is a drag source, not a button. I didn't make the whole card a button: Firefox won't start a drag from a `<button>`. The card opens on click, and its title is a real button for the keyboard.
+
+### C-43: Stacked modals (`specs/design.md` 6.5)
+
+**Before**
+> | `BaseModal` | ... Full screen below `sm`, centered card above. |
+
+**After**
+> | `BaseModal` | ... Full screen below `sm`, centered card above. Modals stack: only the newest answers Escape and Tab, so a confirmation opened over a form closes on its own. |
+
+**Why:** Delete card opens a confirmation over the card modal. Both modals listened for Escape, so one press closed both, and the card modal's focus trap pulled Tab out of the confirmation. The test for this now presses Escape in the confirmation and checks that the card modal stays open.

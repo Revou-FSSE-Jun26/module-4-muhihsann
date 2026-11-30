@@ -59,3 +59,26 @@ export function matches(card: Card, filter: CardFilter): boolean {
 export function isOverdue(card: Pick<Card, "due_date" | "completed_at">, today: string): boolean {
   return card.due_date !== null && card.completed_at === null && card.due_date < today;
 }
+
+/** Swap in the server's copy of a card after an edit. */
+export function replaceCard(columns: ColumnWithCards[], card: Card): ColumnWithCards[] {
+  return columns.map((column) =>
+    column.cards.some((c) => c.id === card.id)
+      ? { ...column, cards: column.cards.map((c) => (c.id === card.id ? card : c)) }
+      : column,
+  );
+}
+
+export function removeCard(columns: ColumnWithCards[], cardId: string): ColumnWithCards[] {
+  return columns.map((column) =>
+    column.cards.some((c) => c.id === cardId) ? { ...column, cards: column.cards.filter((c) => c.id !== cardId) } : column,
+  );
+}
+
+export function findCard(columns: ColumnWithCards[], cardId: string): Card | undefined {
+  for (const column of columns) {
+    const card = column.cards.find((c) => c.id === cardId);
+    if (card) return card;
+  }
+  return undefined;
+}

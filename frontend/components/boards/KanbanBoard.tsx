@@ -8,6 +8,7 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import AddCardForm from "@/components/cards/AddCardForm";
+import CardDetailModal from "@/components/cards/CardDetailModal";
 import DragGhost from "@/components/cards/DragGhost";
 import BoardToolbar from "@/components/boards/BoardToolbar";
 import ColumnMenu from "@/components/boards/ColumnMenu";
@@ -21,7 +22,7 @@ import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { COLUMN_SELECTOR } from "@/hooks/useFlip";
 import { apiClient } from "@/lib/apiClient";
-import { addCard, isFiltering, matches } from "@/lib/board";
+import { addCard, findCard, isFiltering, matches, removeCard, replaceCard } from "@/lib/board";
 import { todayUtc } from "@/lib/format";
 import { rememberBoard } from "@/lib/lastBoard";
 import { orderAtIndex } from "@/lib/ordering";
@@ -63,6 +64,8 @@ export default function KanbanBoard({
   const [columnForm, setColumnForm] = useState<{ column?: Column } | null>(null);
   const [deleting, setDeleting] = useState<ColumnWithCards | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [openCardId, setOpenCardId] = useState<string | null>(null);
+  const openCard = openCardId ? findCard(columns, openCardId) : undefined;
 
   // Let the top bar show this board's members and add cards to it (R32.3).
   const firstColumnId = columns[0]?.id ?? null;
@@ -197,6 +200,7 @@ export default function KanbanBoard({
             enteringIds={enteringIds}
             canCreate={canCreateCard}
             onNewCard={() => setAddCardIn(column.id)}
+            onOpenCard={(c) => setOpenCardId(c.id)}
             cardDragProps={(card, i) => dnd.cardHandlers(card, column.id, i)}
             dropProps={dnd.columnHandlers(column.id)}
             menu={
@@ -241,6 +245,34 @@ export default function KanbanBoard({
           defaultColumnId={addCardIn}
           onClose={() => setAddCardIn(null)}
           onCreated={onCardCreated}
+        />
+      )}
+
+      {openCard && (
+        <CardDetailModal
+          key={openCard.id}
+          card={openCard}
+          columns={columns}
+          members={members}
+          role={role}
+          today={today}
+          onClose={() => setOpenCardId(null)}
+          onMove={(columnId) => dnd.moveTo(openCard.id, columnId)}
+          onUpdated={(saved) => {
+            setColumns((current) => replaceCard(current, saved));
+            router.refresh(); // pending count and activity
+          }}
+          onDeleted={(id) => {
+            setOpenCardId(null);
+            setColumns((current) => removeCard(current, id));
+            router.refresh();
+          }}
+          onCommentCountChange={(delta) =>
+            setColumns((current) =>
+              replaceCard(current, { ...openCard, comment_count: Math.max(0, openCard.comment_count + delta) }),
+            )
+          }
+          onTimeLogged={() => router.refresh()}
         />
       )}
 

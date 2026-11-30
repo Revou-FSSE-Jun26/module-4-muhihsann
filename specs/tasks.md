@@ -213,9 +213,9 @@ Legend: `[ ]` not started, `[x]` done.
   - [ ] 23.6 `MembersPanel.tsx`, `AddMemberForm.tsx` (inside `BaseModal`) · ACs: R12.1, R12.2, R12.4, R12.5 · Guidelines: FE-06
   - [ ] 23.7 `AnalyticsPanel.tsx`: admin only, `GET /api/boards/<id>/analytics` · ACs: R11.6
 
-- [ ] **24. `CardDetailModal.tsx`** (`components/cards/`, Client Component)
-  - [ ] 24.1 `BaseModal` shell with card fields (title, description, priority, assignee, complete toggle, delete) and a "Move to column" select · ACs: R7.2, R7.3, R7.5, R9.8 · Guidelines: FE-06, FE-13
-  - [ ] 24.2 `components/comments/CommentList.tsx`, `CommentItem.tsx` (edit in place, owner-only controls), `CommentForm.tsx` (`POST /api/cards/<id>/comments`) · ACs: R9.1, R9.4, R9.5, R9.6, R9.8, R9.9 · Guidelines: FE-07
+- [x] **24. `CardDetailModal.tsx`** (`components/cards/`, Client Component)
+  - [x] 24.1 `BaseModal` shell with card fields (title, description, priority, assignee, complete toggle, delete) and a "Move to column" select · ACs: R7.2, R7.3, R7.5, R9.8 · Guidelines: FE-06, FE-13
+  - [x] 24.2 `components/comments/CommentList.tsx`, `CommentItem.tsx` (edit in place, owner-only controls), `CommentForm.tsx` (`POST /api/cards/<id>/comments`) · ACs: R9.1, R9.4, R9.5, R9.6, R9.8, R9.9 · Guidelines: FE-07
 
 - [x] **25. `NotificationBell.tsx`** (`components/layout/`)
   - Unread badge (hidden at 0), dropdown list, click marks a notification as read. `aria-label` includes the count.
@@ -245,10 +245,10 @@ Legend: `[ ]` not started, `[x]` done.
   - Done on `/`. The board page renders the same component in task 23.
   - ACs: R22.3 · Design: 6.8 · Guidelines: FE-02, FE-19
 
-- [ ] **51. Kanban visuals, motion, and role-aware controls**
+- [x] **51. Kanban visuals, motion, and role-aware controls**
   - Files: `CardItem.tsx`, `KanbanColumn.tsx`, `hooks/useDragAndDrop.ts` (FLIP and ghost), `hooks/usePrefersReducedMotion.ts`, `lib/permissions.ts`.
   - ACs: R19.7, R20.6, R20.7, R33.2, R33.3, R33.4, R33.5, R33.6 · Design: 6.10, 6.11 · Guidelines: FE-09, FE-18, FE-20
-  - Done except R33.3 (a status change in `CardDetailModal` flies the card to its new column), which comes with task 24.
+  - R33.3 (a status change in `CardDetailModal` flies the card to its new column) was finished with task 24.
 
 - [ ] **52. Board toolbar: view tabs and Filter** (`BoardViewTabs.tsx`, `PriorityFilter.tsx`)
   - Filter is done (in `BoardToolbar.tsx`). The Kanban / Timeline / Calendar tabs come with tasks 53 and 54, so no tab leads to an empty view.
@@ -279,7 +279,7 @@ Legend: `[ ]` not started, `[x]` done.
   - Also adds the Search button to the top of the sidebar (R32.1).
   - ACs: R30.3 · Design: 6.8 · Guidelines: FE-06, FE-11
 
-- [ ] **61. CardDetailModal additions**: due date, Log time, and read-only fields for Users
+- [x] **61. CardDetailModal additions**: due date, Log time, and read-only fields for Users
   - ACs: R21.4, R19.7 · Design: 6.11 · Guidelines: FE-06, FE-20
 
 ## Phase E: End-to-end tests and deployment

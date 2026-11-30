@@ -28,6 +28,7 @@ export default function KanbanColumn({
   cardDragProps,
   dropProps,
   onNewCard,
+  onOpenCard,
 }: {
   column: ColumnWithCards;
   /** The cards to show: all of them, or the ones matching the search and filter. */
@@ -47,6 +48,7 @@ export default function KanbanColumn({
   };
   dropProps: { onDragOver: (event: DragEvent<HTMLElement>) => void; onDrop: (event: DragEvent<HTMLElement>) => void };
   onNewCard: () => void;
+  onOpenCard: (card: Card) => void;
 }) {
   const reduced = usePrefersReducedMotion();
   const countRef = useRef<HTMLSpanElement>(null);
@@ -90,6 +92,7 @@ export default function KanbanColumn({
         saving={savingId === card.id}
         entering={enteringIds.has(card.id)}
         dragProps={cardDragProps(card, index)}
+        onOpen={() => onOpenCard(card)}
       />,
     );
     visibleIndex++;

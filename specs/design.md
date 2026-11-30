@@ -66,12 +66,12 @@ RevoTask/
     ├── app/                   routes (see section 6): (app)/ holds the signed-in pages and their shell layout;
     │                          login/, register/, logout/route.ts (clears the session cookies), not-found.tsx
     ├── components/
-    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, TextAreaField, SelectField, IconButton, MenuItem, Dropdown, Avatar, ConfirmDialog, FormAlert
+    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, TextAreaField, SelectField, IconButton, MenuItem, Dropdown, Avatar, ConfirmDialog, FormAlert, TextButton
     │   ├── auth/              AuthShell, LoginForm, RegisterForm, SlowServerNotice
     │   ├── dashboard/         StatCards
     │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster
     │   ├── boards/            BoardGrid, CreateBoardForm, BoardPicker, KanbanBoard, KanbanColumn, BoardToolbar, ColumnMenu, ColumnNameForm, AnalyticsPanel, MembersPanel, AddMemberForm
-    │   ├── cards/             CardItem, DragGhost, AddCardForm, CardDetailModal
+    │   ├── cards/             CardItem, DragGhost, AddCardForm, CardDetailModal, TimeLog
     │   └── comments/          CommentList, CommentItem, CommentForm
     ├── context/               AuthContext.tsx, ShellContext.tsx (opens the shared create-board form)
     ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion, useSlowRequest, useDismiss, useFlip
@@ -525,7 +525,7 @@ export async function apiClient<T>(path: string, opts: {
 |---|---|---|
 | `BaseButton` | `variant: "primary" \| "secondary" \| "destructive" \| "dashed"`, `size?: "sm" \| "md" \| "lg" \| "tile"`, `loading?`, plus native button props | Shows a spinner and sets `disabled` while `loading`. Visible focus ring. |
 | `BaseBadge` | `color: "gray" \| "blue" \| "green" \| "amber" \| "red" \| "brand"`, `icon?`, `children` | Always renders text; the icon is `aria-hidden`. Priority mapping from `priorityTone` (6.9): low → green, medium → amber, high → brand, urgent → red. |
-| `BaseModal` | `open`, `onClose`, `title`, `children` | Portal, overlay click closes, Escape closes, focus trap, focus returns to the trigger, `role="dialog"`, `aria-modal`, `aria-labelledby`. Full screen below `sm`, centered card above. |
+| `BaseModal` | `open`, `onClose`, `title`, `children` | Portal, overlay click closes, Escape closes, focus trap, focus returns to the trigger, `role="dialog"`, `aria-modal`, `aria-labelledby`. Full screen below `sm`, centered card above. Modals stack: only the newest answers Escape and Tab, so a confirmation opened over a form closes on its own. |
 | `TextField` | `label`, `error?`, `hint?`, plus native input props (controlled by the parent) | Label linked to the input. The error, or else the hint, is linked with `aria-describedby`; an error also sets `aria-invalid` and `role="alert"` (FE-07). |
 | `IconButton` | `label` (required), `variant?: "ghost" \| "boxed"`, `size?: "sm" \| "md"` | Icon-only button; `label` is the accessible name (FE-13). `iconButtonClasses()` gives a `<Link>` the same look. |
 | `MenuItem` | `href?` or `onClick`, `icon?`, `tone?: "default" \| "danger"`, `wrap?` | One dropdown row: a link with `href`, a button otherwise. Used by the bell and the sidebar menus. |
@@ -536,7 +536,8 @@ export async function apiClient<T>(path: string, opts: {
 - **Column menu (Admin, FE-20):** ⋮ on the column header: Rename, Move left / Move right (one `PATCH /columns/reorder` with the moved column's new midpoint order), six colour swatches, and Delete, which asks first and says how many cards go with it. The menu is portalled and placed under the button, so the scrolling board can't clip it.
 - **Not found:** the page treats a 403 (not a member) like a 404 and shows the not-found page, so it doesn't confirm that a board id exists.
 - **Search (R14):** `SearchInput` holds the raw text. `KanbanBoard` filters each column's cards with `useDebounce(query, 300)` using a case-insensitive `title.includes`. If nothing matches, it shows "No cards match". Drag is turned off while a filter is active, because the drop position would be computed from a partial list.
-- **Card click** opens `CardDetailModal`. **Keyboard path (FE-13):** the modal has a "Move to column" `<select>` that calls the same position endpoint, appending the card to the chosen column.
+- **Card click** anywhere on the card opens `CardDetailModal`; the card's title is a button, so keyboard users Tab to it and press Enter. **Keyboard path (FE-13):** the modal's **Status** `<select>` (one option per column) calls the same position endpoint, appending the card to the chosen column; the card flies there (R33.3) and flies back if the save fails.
+- **Modal layout:** Admins get the editable fields (title, description, priority, due date, assignee) with Save changes, which sends only the fields that changed, plus Mark complete and Delete (asks first). Users see the same fields as text. Everyone gets Status, comments, and the Time box (your minutes this week, the card total, Log time).
 - **Comment editing (R9.9):** `CommentItem` shows Edit and Delete only when `comment.author.id === user.id`. Edit swaps the text for a textarea with Save and Cancel buttons.
 
 ### 6.7 Environment variables

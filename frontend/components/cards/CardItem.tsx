@@ -2,6 +2,7 @@ import { CalendarDays, CircleCheck, Flag, Link2, MessageSquare } from "lucide-re
 import type { DragEvent } from "react";
 import Avatar from "@/components/shared/Avatar";
 import BaseBadge from "@/components/shared/BaseBadge";
+import TextButton from "@/components/shared/TextButton";
 import { isOverdue } from "@/lib/board";
 import { cn } from "@/lib/cn";
 import { formatShortDate } from "@/lib/format";
@@ -21,8 +22,11 @@ export default function CardItem({
   saving,
   entering,
   lifted,
+  onOpen,
 }: {
   card: Card;
+  /** Opens CardDetailModal: a click anywhere on the card, or Enter on its title. */
+  onOpen?: () => void;
   /** "YYYY-MM-DD", computed once per board render so every card agrees. */
   today: string;
   dragProps?: {
@@ -49,9 +53,10 @@ export default function CardItem({
       aria-busy={saving || undefined}
       aria-label={`${card.code}: ${card.title}`}
       {...dragProps}
+      onClick={onOpen}
       className={cn(
         "relative flex flex-col gap-2 rounded-[15px] border border-line p-3.5 text-left",
-        dragProps?.draggable && "cursor-grab active:cursor-grabbing",
+        dragProps?.draggable ? "cursor-grab active:cursor-grabbing" : onOpen && "cursor-pointer",
         // Background set per branch: cn() doesn't resolve two bg-* classes.
         lifted
           ? "origin-[30%_25%] bg-panel shadow-2xl shadow-ink-900/25 animate-lift"
@@ -77,7 +82,18 @@ export default function CardItem({
       </div>
 
       <h3 className={cn("text-sm leading-snug font-semibold", done && "text-ink-500 line-through decoration-ink-300")}>
-        {card.title}
+        {onOpen ? (
+          <TextButton
+            onClick={(event) => {
+              event.stopPropagation(); // the card's own click would open it a second time
+              onOpen();
+            }}
+          >
+            {card.title}
+          </TextButton>
+        ) : (
+          card.title
+        )}
       </h3>
       {card.description && <p className="line-clamp-2 text-xs text-ink-500">{card.description}</p>}
 

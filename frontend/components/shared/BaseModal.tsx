@@ -24,6 +24,10 @@ const widths: Record<ModalSize, string> = {
 
 const noSubscribe = () => () => {};
 
+// Open modals, newest last. Only the top one answers Escape and Tab, so a confirm dialog opened
+// over a form closes alone.
+const openStack: symbol[] = [];
+
 /** False during server rendering and hydration, true after; portals need `document`. */
 function useIsClient(): boolean {
   return useSyncExternalStore(noSubscribe, () => true, () => false);
@@ -83,7 +87,11 @@ export default function BaseModal({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    const me = Symbol("modal");
+    openStack.push(me);
+
     function onKeyDown(event: KeyboardEvent) {
+      if (openStack[openStack.length - 1] !== me) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();
@@ -110,7 +118,8 @@ export default function BaseModal({
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      openStack.splice(openStack.indexOf(me), 1);
+      if (openStack.length === 0) document.body.style.overflow = previousOverflow;
       if (opener?.isConnected) opener.focus();
     };
   }, [open, isClient]);
