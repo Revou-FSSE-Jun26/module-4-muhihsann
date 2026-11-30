@@ -69,7 +69,9 @@ RevoTask/
     │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, TextAreaField, SelectField, IconButton, MenuItem, Dropdown, Avatar, ConfirmDialog, FormAlert, TextButton
     │   ├── auth/              AuthShell, LoginForm, RegisterForm, SlowServerNotice
     │   ├── dashboard/         StatCards
-    │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster
+    │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster, PagePanel
+    │   ├── profile/           ProfileForm
+    │   ├── settings/          PasswordForm
     │   ├── boards/            BoardGrid, CreateBoardForm, BoardPicker, KanbanBoard, KanbanColumn, BoardToolbar, ColumnMenu, ColumnNameForm, BoardHeader, BoardSettingsForm, AnalyticsPanel, MembersPanel
     │   ├── cards/             CardItem, DragGhost, AddCardForm, CardDetailModal, TimeLog
     │   └── comments/          CommentList, CommentItem, CommentForm
@@ -453,14 +455,14 @@ Boards and cards match `ILIKE '%q%'` on the name or title. A `q` that looks like
 | `/` | `app/(app)/page.tsx` | **Server** | `GET /api/users/me/stats`, `GET /api/boards` (in parallel) | `StatCards`, `BoardGrid`; `CreateBoardForm` in `BaseModal`, mounted once in `AppShell` |
 | `/boards/[id]` | `app/(app)/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>`, `GET /api/boards/<id>/members`, `GET /api/users/me/stats` (in parallel) | `BoardHeader` (client: `MembersPanel`, `AnalyticsPanel` and `BoardSettingsForm` for Admins), `StatCards`, `KanbanBoard` (client) |
 | (modal on `/boards/[id]`) | `components/cards/CardDetailModal.tsx` | Client | `GET/POST /api/cards/<id>/comments`, `PATCH/DELETE /api/comments/<id>`, `PATCH /api/cards/<id>` | `BaseModal` → card fields + `CommentList` + `CommentForm` |
-| `/my-tasks` | `app/my-tasks/page.tsx` | **Server** | `GET /api/cards?assignee=me` | grouped list, `BaseBadge`, `BaseButton` |
-| `/profile` | `app/profile/page.tsx` | Client | `PATCH /api/users/me` | `ProfileForm` pre-filled from `AuthContext`, `BaseButton` |
+| `/my-tasks` | `app/(app)/my-tasks/page.tsx` | **Server** | `GET /api/cards?assignee=me` | `PagePanel`, cards grouped by board (open first, soonest due first), `BaseBadge` |
+| `/profile` | `app/(app)/profile/page.tsx` | Server shell, Client form | `PATCH /api/users/me` | `PagePanel`, `ProfileForm` (client) pre-filled from `AuthContext`, `BaseButton` |
 | `/activity` | `app/activity/page.tsx` | **Server** | `GET /api/activity` | `ActivityList` grouped by day |
 | `/calendar` | `app/calendar/page.tsx` | Client | `GET /api/calendar` | `MonthCalendar` |
 | `/notes` | `app/notes/page.tsx` | Client | `GET`/`POST /api/boards/<id>/notes`, `PATCH`/`DELETE /api/notes/<id>` | board picker, `NoteList`, `NoteForm` in `BaseModal` |
 | `/companies` | `app/companies/page.tsx` | Client | `GET`/`POST /api/companies`, `PATCH`/`DELETE /api/companies/<id>` | `CompanyList`, `CompanyForm` in `BaseModal` |
-| `/help` | `app/help/page.tsx` | **Server** | none | static sections |
-| `/settings` | `app/settings/page.tsx` | Client | `PATCH /api/users/me/password` | `PasswordForm`, `BaseButton` |
+| `/help` | `app/(app)/help/page.tsx` | **Server** | none | `PagePanel`, static sections |
+| `/settings` | `app/(app)/settings/page.tsx` | Server shell, Client form | `PATCH /api/users/me/password` | `PagePanel`, `PasswordForm` (client), `BaseButton` |
 
 `app/layout.tsx` wraps every page in `AuthProvider` and `<Toaster />`. The signed-in pages live in the route group `app/(app)/`, so their files are `app/(app)/<route>/page.tsx`; a route group adds a layout without changing any URL. `app/(app)/layout.tsx` fetches the user's boards and the three newest activities on the server and renders `AppShell` (`Sidebar` + `Header`, section 6.8) around the page. `/login` and `/register` sit outside the group, so they have no shell.
 

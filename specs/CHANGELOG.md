@@ -612,3 +612,21 @@ def delete_card(card_id, user_id):
 > | `/boards/[id]` | `app/(app)/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>`, `GET /api/boards/<id>/members`, `GET /api/users/me/stats` (in parallel) | `BoardHeader` (client: `MembersPanel`, `AnalyticsPanel` and `BoardSettingsForm` for Admins), `StatCards`, `KanbanBoard` (client) |
 
 **Why:** The first design split membership into `MembersPanel` and a separate `AddMemberForm` modal. Adding someone is something you do while looking at the list, so the form is now at the bottom of the panel, and one modal does the whole job. R20.1 lets an Admin change the board's card key, but no screen offered it; it sits next to the name in board settings, with a note that existing card codes change too. The panel also lets an Admin leave a board (the API keeps at least one Admin, R12.6, and the message shows in the panel).
+
+---
+
+## Round 18: My Tasks, Profile, Settings, and Help (2026-11-30)
+
+**Trigger:** I built four pages (tasks 26, 27, 58, 59) and checked them in Edge against the live API. The check found a seed-data problem, not a code problem: two cards sat in a Completed column without being marked complete, so My Tasks showed them as overdue. I marked them complete on the live API.
+
+### C-45: Page rows follow the route group and keep forms on the client (`specs/design.md` 2, 6.1)
+
+**Before**
+> | `/profile` | `app/profile/page.tsx` | Client | `PATCH /api/users/me` | `ProfileForm` pre-filled from `AuthContext`, `BaseButton` |
+> | `/settings` | `app/settings/page.tsx` | Client | `PATCH /api/users/me/password` | `PasswordForm`, `BaseButton` |
+
+**After**
+> | `/profile` | `app/(app)/profile/page.tsx` | Server shell, Client form | `PATCH /api/users/me` | `PagePanel`, `ProfileForm` (client) pre-filled from `AuthContext`, `BaseButton` |
+> | `/settings` | `app/(app)/settings/page.tsx` | Server shell, Client form | `PATCH /api/users/me/password` | `PagePanel`, `PasswordForm` (client), `BaseButton` |
+
+**Why:** Since round 13 the signed-in pages live in `app/(app)/`, but the page table still pointed at the old paths. Profile and Settings were listed as Client pages; as with login (C-32), only the form needs the browser, so each page is a Server Component around a client form (FE-02). All four pages share `PagePanel`, so their titles and padding match the Dashboard without copying classes. My Tasks lists open cards first and the soonest due first, so the list answers "what should I do next" (R13.3).

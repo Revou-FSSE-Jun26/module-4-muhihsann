@@ -236,6 +236,20 @@ Coming with the frontend:
 |---|---|
 | ![Board members](docs/screenshots/members.png) | ![Board analytics](docs/screenshots/analytics.png) |
 
+### My Tasks
+
+![My Tasks](docs/screenshots/my-tasks.png)
+
+### Profile and settings
+
+| | |
+|---|---|
+| ![Profile](docs/screenshots/profile.png) | ![Settings](docs/screenshots/settings.png) |
+
+### Help Center
+
+![Help Center](docs/screenshots/help.png)
+
 ### Notifications
 
 ![Notifications](docs/screenshots/notification-bell.png)
@@ -250,7 +264,7 @@ Coming with the frontend:
 
 <img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="320">
 
-More screenshots (My Tasks, Profile, the other sidebar pages, the Postman run, and the Playwright report) are added as those parts ship.
+More screenshots (Activity, Calendar, Notes, Companies, search, the Postman run, and the Playwright report) are added as those parts ship.
 
 ---
 

@@ -222,11 +222,11 @@ Legend: `[ ]` not started, `[x]` done.
   - ACs: R10.6, R10.7 · Design: 6.1 · Guidelines: FE-10, FE-13
   - Test: `__tests__/NotificationBell.test.tsx` shows the count and hides it at 0
 
-- [ ] **26. `/my-tasks` page** (`app/my-tasks/page.tsx`, Server Component)
+- [x] **26. `/my-tasks` page** (`app/(app)/my-tasks/page.tsx`, Server Component)
   - `GET /api/cards?assignee=me`, grouped by board name, links to boards, empty state, buttons via `BaseButton`.
   - ACs: R13.3, R13.4, R18.1 · Design: 6.1 · Guidelines: FE-02, FE-05
 
-- [ ] **27. `/profile` page** (`app/profile/page.tsx`, `components/profile/ProfileForm.tsx`)
+- [x] **27. `/profile` page** (`app/(app)/profile/page.tsx`, `components/profile/ProfileForm.tsx`)
   - Controlled inputs pre-filled from `AuthContext`, `PATCH /api/users/me`, update context, toast, buttons via `BaseButton`.
   - ACs: R15.2, R15.5, R18.1 · Design: 6.1 · Guidelines: FE-05, FE-07
 
@@ -269,10 +269,10 @@ Legend: `[ ]` not started, `[x]` done.
 - [ ] **57. Companies page** (`app/companies/page.tsx`, `CompanyList.tsx`, `CompanyForm.tsx`)
   - ACs: R27.5 · Design: 6.1 · Guidelines: FE-06, FE-07
 
-- [ ] **58. Help page** (`app/help/page.tsx`)
+- [x] **58. Help page** (`app/(app)/help/page.tsx`)
   - ACs: R28.1 · Design: 6.1
 
-- [ ] **59. Settings page** (`app/settings/page.tsx`, `PasswordForm.tsx`)
+- [x] **59. Settings page** (`app/(app)/settings/page.tsx`, `PasswordForm.tsx`)
   - ACs: R29.3 · Design: 6.1 · Guidelines: FE-05, FE-07
 
 - [ ] **60. Search palette** (`components/layout/SearchPalette.tsx`, Ctrl+K)
