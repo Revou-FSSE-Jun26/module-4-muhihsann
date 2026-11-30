@@ -250,23 +250,23 @@ Legend: `[ ]` not started, `[x]` done.
   - ACs: R19.7, R20.6, R20.7, R33.2, R33.3, R33.4, R33.5, R33.6 · Design: 6.10, 6.11 · Guidelines: FE-09, FE-18, FE-20
   - R33.3 (a status change in `CardDetailModal` flies the card to its new column) was finished with task 24.
 
-- [ ] **52. Board toolbar: view tabs and Filter** (`BoardViewTabs.tsx`, `PriorityFilter.tsx`)
+- [x] **52. Board toolbar: view tabs and Filter** (`BoardViewTabs.tsx`, `PriorityFilter.tsx`)
   - Filter is done (in `BoardToolbar.tsx`). The Kanban / Timeline / Calendar tabs come with tasks 53 and 54, so no tab leads to an empty view.
   - ACs: R31.1, R31.2 · Design: 6.11 · Guidelines: FE-11
 
-- [ ] **53. Timeline tab** (`components/boards/TimelineView.tsx`)
+- [x] **53. Timeline tab** (`components/boards/TimelineView.tsx`)
   - ACs: R25.1, R25.2 · Design: 6.11
 
-- [ ] **54. Calendar page and tab** (`app/calendar/page.tsx`, `components/calendar/MonthCalendar.tsx`)
+- [x] **54. Calendar page and tab** (`app/(app)/calendar/page.tsx`, `components/calendar/MonthCalendar.tsx`)
   - ACs: R24.3 · Design: 6.1, 6.11
 
-- [ ] **55. Activity page and Recent Activities** (`app/activity/page.tsx`, `components/activity/ActivityList.tsx`)
+- [x] **55. Activity page and Recent Activities** (`app/(app)/activity/page.tsx`, `components/activity/ActivityList.tsx`)
   - ACs: R23.3 · Design: 6.1, 6.8 · Guidelines: FE-02
 
-- [ ] **56. Notes page** (`app/notes/page.tsx`, `NoteList.tsx`, `NoteForm.tsx`)
+- [x] **56. Notes page** (`app/(app)/notes/page.tsx`, `NoteList.tsx`, `NoteForm.tsx`)
   - ACs: R26.4 · Design: 6.1 · Guidelines: FE-06, FE-07
 
-- [ ] **57. Companies page** (`app/companies/page.tsx`, `CompanyList.tsx`, `CompanyForm.tsx`)
+- [x] **57. Companies page** (`app/(app)/companies/page.tsx`, `CompanyList.tsx`, `CompanyForm.tsx`)
   - ACs: R27.5 · Design: 6.1 · Guidelines: FE-06, FE-07
 
 - [x] **58. Help page** (`app/(app)/help/page.tsx`)
@@ -275,7 +275,7 @@ Legend: `[ ]` not started, `[x]` done.
 - [x] **59. Settings page** (`app/(app)/settings/page.tsx`, `PasswordForm.tsx`)
   - ACs: R29.3 · Design: 6.1 · Guidelines: FE-05, FE-07
 
-- [ ] **60. Search palette** (`components/layout/SearchPalette.tsx`, Ctrl+K)
+- [x] **60. Search palette** (`components/layout/SearchPalette.tsx`, Ctrl+K)
   - Also adds the Search button to the top of the sidebar (R32.1).
   - ACs: R30.3 · Design: 6.8 · Guidelines: FE-06, FE-11
 

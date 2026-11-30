@@ -13,6 +13,8 @@ Screenshots for the main README.
 | `notification-bell.png` | Notification bell with unread notifications |
 | `my-tasks.png` | My Tasks |
 | `activity.png`, `calendar.png`, `notes.png`, `companies.png` | The other sidebar pages |
+| `timeline.png` | A board's Timeline tab |
+| `search.png` | Ctrl+K search |
 | `profile.png`, `settings.png`, `help.png` | Profile, Settings, Help Center |
 | `mobile.png` | The app on a phone-sized screen |
 | `postman-runner.png` | Postman Collection Runner against the live API |

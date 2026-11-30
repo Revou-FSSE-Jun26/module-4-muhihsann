@@ -22,7 +22,7 @@ const setActiveBoard = jest.fn();
 
 function renderBoard(role: "admin" | "member") {
   render(
-    <ShellContext.Provider value={{ openCreateBoard: jest.fn(), openCreateTask: jest.fn(), activeBoard: null, setActiveBoard }}>
+    <ShellContext.Provider value={{ openCreateBoard: jest.fn(), openCreateTask: jest.fn(), openSearch: jest.fn(), activeBoard: null, setActiveBoard }}>
       <KanbanBoard board={boardWith(columns(), role)} members={members} openAddCardOnLoad={false} />
     </ShellContext.Provider>,
   );

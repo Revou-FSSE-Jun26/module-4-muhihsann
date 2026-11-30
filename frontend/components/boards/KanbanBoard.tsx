@@ -11,6 +11,9 @@ import AddCardForm from "@/components/cards/AddCardForm";
 import CardDetailModal from "@/components/cards/CardDetailModal";
 import DragGhost from "@/components/cards/DragGhost";
 import BoardToolbar from "@/components/boards/BoardToolbar";
+import BoardViewTabs, { type BoardView } from "@/components/boards/BoardViewTabs";
+import TimelineView from "@/components/boards/TimelineView";
+import MonthCalendar from "@/components/calendar/MonthCalendar";
 import ColumnMenu from "@/components/boards/ColumnMenu";
 import ColumnNameForm from "@/components/boards/ColumnNameForm";
 import KanbanColumn from "@/components/boards/KanbanColumn";
@@ -36,10 +39,13 @@ export default function KanbanBoard({
   board,
   members,
   openAddCardOnLoad,
+  initialView = "kanban",
 }: {
   board: BoardDetail;
   members: Member[];
   openAddCardOnLoad: boolean;
+  /** From ?view= in the URL, so a reload keeps the tab (design 6.11). */
+  initialView?: BoardView;
 }) {
   const router = useRouter();
   const { handleError } = useErrorHandler();
@@ -48,6 +54,7 @@ export default function KanbanBoard({
   const rootRef = useRef<HTMLDivElement>(null);
   const today = todayUtc();
 
+  const [view, setView] = useState<BoardView>(initialView);
   const [query, setQuery] = useState("");
   const debounced = useDebounce(query, 300);
   const [priorities, setPriorities] = useState<ReadonlySet<Priority>>(new Set());
@@ -154,7 +161,14 @@ export default function KanbanBoard({
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <h2 className="text-[17px] font-bold tracking-tight">Kanban</h2>
+        <BoardViewTabs
+          view={view}
+          onChange={(next) => {
+            setView(next);
+            router.replace(next === "kanban" ? `/boards/${board.id}` : `/boards/${board.id}?view=${next}`, { scroll: false });
+          }}
+        />
+        {view !== "calendar" && (
         <BoardToolbar
           query={query}
           onQuery={setQuery}
@@ -171,9 +185,10 @@ export default function KanbanBoard({
           canCreate={canCreateCard && columns.length > 0}
           onNewCard={() => setAddCardIn(columns[0]?.id ?? null)}
         />
+        )}
       </div>
 
-      {filtering && (
+      {filtering && view !== "calendar" && (
         <p role="status" className="mt-3 text-xs text-ink-500">
           {matchCount === 0 ? (
             <span className="font-semibold text-ink-900">No cards match. </span>
@@ -184,7 +199,19 @@ export default function KanbanBoard({
         </p>
       )}
 
-      <div ref={rootRef} className="-mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-3">
+      {view === "timeline" && (
+        <div className="mt-4">
+          <TimelineView columns={columns} visible={visible} today={today} onOpenCard={(c) => setOpenCardId(c.id)} />
+        </div>
+      )}
+
+      {view === "calendar" && (
+        <div className="mt-4">
+          <MonthCalendar boardId={board.id} />
+        </div>
+      )}
+
+      <div ref={rootRef} hidden={view !== "kanban"} className="-mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-3">
         {columns.map((column, index) => (
           <KanbanColumn
             key={column.id}

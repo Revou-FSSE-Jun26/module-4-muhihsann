@@ -226,6 +226,10 @@ Coming with the frontend:
 
 ![Dragging a card to another column](docs/screenshots/drag.png)
 
+### Timeline
+
+![Board timeline](docs/screenshots/timeline.png)
+
 ### Card details
 
 ![Card details with comments and time](docs/screenshots/card-modal.png)
@@ -250,6 +254,24 @@ Coming with the frontend:
 
 ![Help Center](docs/screenshots/help.png)
 
+### Calendar
+
+![Calendar](docs/screenshots/calendar.png)
+
+### Activity
+
+![Activity](docs/screenshots/activity.png)
+
+### Notes and companies
+
+| | |
+|---|---|
+| ![Notes](docs/screenshots/notes.png) | ![Companies](docs/screenshots/companies.png) |
+
+### Search
+
+![Search](docs/screenshots/search.png)
+
 ### Notifications
 
 ![Notifications](docs/screenshots/notification-bell.png)
@@ -264,7 +286,7 @@ Coming with the frontend:
 
 <img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="320">
 
-More screenshots (Activity, Calendar, Notes, Companies, search, the Postman run, and the Playwright report) are added as those parts ship.
+The Postman run and the Playwright report are added once the app is deployed.
 
 ---
 

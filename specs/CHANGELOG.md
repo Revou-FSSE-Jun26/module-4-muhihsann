@@ -630,3 +630,29 @@ def delete_card(card_id, user_id):
 > | `/settings` | `app/(app)/settings/page.tsx` | Server shell, Client form | `PATCH /api/users/me/password` | `PagePanel`, `PasswordForm` (client), `BaseButton` |
 
 **Why:** Since round 13 the signed-in pages live in `app/(app)/`, but the page table still pointed at the old paths. Profile and Settings were listed as Client pages; as with login (C-32), only the form needs the browser, so each page is a Server Component around a client form (FE-02). All four pages share `PagePanel`, so their titles and padding match the Dashboard without copying classes. My Tasks lists open cards first and the soonest due first, so the list answers "what should I do next" (R13.3).
+
+---
+
+## Round 19: Activity, Calendar, Timeline, Notes, Companies, and search (2026-11-30)
+
+**Trigger:** I built the last six screens (tasks 52–57, 60) and checked them in Edge against the live API, including the phone width for each page.
+
+### C-46: The last page rows, as built (`specs/design.md` 2, 6.1, 6.11)
+
+**Before**
+> | `/companies` | `app/companies/page.tsx` | Client | `GET`/`POST /api/companies`, `PATCH`/`DELETE /api/companies/<id>` | `CompanyList`, `CompanyForm` in `BaseModal` |
+
+**After**
+> | `/companies` | `app/(app)/companies/page.tsx` | Server shell (`GET /api/companies`, `GET /api/boards`), Client view | `POST /api/companies`, `PATCH`/`DELETE /api/companies/<id>`, `PATCH /api/boards/<id>` `{ company_id }` | `PagePanel`, `CompaniesView` (company tiles, Link a board), name form in `BaseModal` |
+
+**Why:** The same correction as C-45 for the remaining pages: paths in `app/(app)/`, and a server shell that fetches what the page needs first, so the first paint isn't a spinner. Companies also gained a "Link a board" menu. R27.4 lets an Admin attach a board to a company, but no screen offered it, and without it the page would only ever list companies with no boards. The menu only offers boards you're an Admin of, matching the API rule.
+
+### C-47: Board tabs survive a reload, and calendar days are composite controls (`specs/design.md` 6.11)
+
+**Before**
+> - **Tabs:** Kanban, Timeline, and Calendar (`BoardViewTabs`), with the choice kept in the URL as `?view=`.
+
+**After**
+> ... kept in the URL as `?view=`, so a reload or a shared link opens the same tab. ... a calendar day is a button that holds the date, up to two chips, and "+N more" ... written in place in `MonthCalendar.tsx`.
+
+**Why:** The design said the tab is in the URL but not what that buys, so I wrote it down: the browser check reloads on the Calendar tab and expects to stay there. A calendar day is one of the places FE-05's "no raw buttons" can't apply, like the sidebar's toggles in V-06: it's a grid cell with its own layout, not an action. I wrote the exception into the design so it's a decision on record, not a silent one. The note tiles, which first reused `BaseButton` with conflicting classes, got a shared `TileButton` instead.

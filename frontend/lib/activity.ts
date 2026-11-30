@@ -17,3 +17,20 @@ export function activitySummary(activity: Activity): string {
   const subject = activity.card ? activity.card.code : activity.detail;
   return `${activityVerb[activity.type]} ${subject}`.trim();
 }
+
+/** The rest of the sentence after the actor's name, for the Activity page. */
+export function activitySentence(activity: Activity): string {
+  const card = activity.card;
+  switch (activity.type) {
+    case "card_created":
+      return `created ${card ? `${card.code} ${card.title}` : activity.detail}`;
+    case "card_moved":
+      return `moved ${activity.detail}`; // "WEB-4 to Under Review"
+    case "card_completed":
+      return `completed ${card ? `${card.code} ${card.title}` : activity.detail}`;
+    case "comment_added":
+      return `commented on ${card ? `${card.code} ${card.title}` : activity.detail}`;
+    case "member_added":
+      return `added ${activity.detail} to the board`;
+  }
+}

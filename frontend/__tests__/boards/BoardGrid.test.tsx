@@ -22,7 +22,7 @@ function board(overrides: Partial<Board>): Board {
 function renderGrid(boards: Board[]) {
   const openCreateBoard = jest.fn();
   render(
-    <ShellContext.Provider value={{ openCreateBoard, openCreateTask: jest.fn(), activeBoard: null, setActiveBoard: jest.fn() }}>
+    <ShellContext.Provider value={{ openCreateBoard, openCreateTask: jest.fn(), openSearch: jest.fn(), activeBoard: null, setActiveBoard: jest.fn() }}>
       <BoardGrid boards={boards} />
     </ShellContext.Provider>,
   );

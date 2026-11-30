@@ -26,7 +26,7 @@ const openCreateTask = jest.fn();
 function renderHeader(onOpenDrawer = jest.fn()) {
   render(
     <AuthProvider initialToken="token" initialUser={user}>
-      <ShellContext.Provider value={{ openCreateBoard: jest.fn(), openCreateTask, activeBoard: null, setActiveBoard: jest.fn() }}>
+      <ShellContext.Provider value={{ openCreateBoard: jest.fn(), openCreateTask, openSearch: jest.fn(), activeBoard: null, setActiveBoard: jest.fn() }}>
         <Header boards={boards} drawerOpen={false} onOpenDrawer={onOpenDrawer} />
       </ShellContext.Provider>
     </AuthProvider>,

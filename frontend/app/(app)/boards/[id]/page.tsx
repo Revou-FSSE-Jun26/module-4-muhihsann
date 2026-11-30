@@ -46,7 +46,12 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
         </div>
 
         <div className="mt-7">
-          <KanbanBoard board={board} members={members} openAddCardOnLoad={query.new === "card"} />
+          <KanbanBoard
+            board={board}
+            members={members}
+            openAddCardOnLoad={query.new === "card"}
+            initialView={query.view === "timeline" || query.view === "calendar" ? query.view : "kanban"}
+          />
         </div>
       </div>
     </div>

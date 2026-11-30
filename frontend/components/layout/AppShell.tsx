@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import BoardPicker from "@/components/boards/BoardPicker";
 import CreateBoardForm from "@/components/boards/CreateBoardForm";
 import Header from "@/components/layout/Header";
+import SearchPalette from "@/components/layout/SearchPalette";
 import Sidebar from "@/components/layout/Sidebar";
 import { ShellContext, type ActiveBoard } from "@/context/ShellContext";
 import type { Activity, Board } from "@/types";
@@ -26,6 +27,20 @@ export default function AppShell({
   const [creatingBoard, setCreatingBoard] = useState(false);
   const [pickingBoard, setPickingBoard] = useState(false);
   const [activeBoard, setActiveBoard] = useState<ActiveBoard | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  // Ctrl+K, or ⌘K on a Mac, opens search from anywhere (R30.3).
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setDrawerOpen(false);
+        setSearching(true);
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -45,6 +60,10 @@ export default function AppShell({
       },
       // On a board page Create Task adds a card to it; elsewhere it asks which board first.
       openCreateTask: () => (activeBoard ? activeBoard.openAddCard() : setPickingBoard(true)),
+      openSearch: () => {
+        setDrawerOpen(false);
+        setSearching(true);
+      },
       activeBoard,
       setActiveBoard,
     }),
@@ -70,6 +89,7 @@ export default function AppShell({
         </div>
       </div>
       <CreateBoardForm open={creatingBoard} onClose={() => setCreatingBoard(false)} />
+      <SearchPalette open={searching} onClose={() => setSearching(false)} />
       <BoardPicker
         open={pickingBoard}
         boards={boards}

@@ -66,18 +66,21 @@ RevoTask/
     ├── app/                   routes (see section 6): (app)/ holds the signed-in pages and their shell layout;
     │                          login/, register/, logout/route.ts (clears the session cookies), not-found.tsx
     ├── components/
-    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, TextAreaField, SelectField, IconButton, MenuItem, Dropdown, Avatar, ConfirmDialog, FormAlert, TextButton
+    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, TextAreaField, SelectField, IconButton, MenuItem, Dropdown, Avatar, ConfirmDialog, FormAlert, TextButton, TileButton
     │   ├── auth/              AuthShell, LoginForm, RegisterForm, SlowServerNotice
     │   ├── dashboard/         StatCards
-    │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster, PagePanel
+    │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster, PagePanel, SearchPalette
     │   ├── profile/           ProfileForm
     │   ├── settings/          PasswordForm
-    │   ├── boards/            BoardGrid, CreateBoardForm, BoardPicker, KanbanBoard, KanbanColumn, BoardToolbar, ColumnMenu, ColumnNameForm, BoardHeader, BoardSettingsForm, AnalyticsPanel, MembersPanel
+    │   ├── boards/            BoardGrid, CreateBoardForm, BoardPicker, KanbanBoard, KanbanColumn, BoardToolbar, ColumnMenu, ColumnNameForm, BoardHeader, BoardSettingsForm, AnalyticsPanel, MembersPanel, BoardViewTabs, TimelineView
     │   ├── cards/             CardItem, DragGhost, AddCardForm, CardDetailModal, TimeLog
+    │   ├── calendar/          MonthCalendar
+    │   ├── notes/             NotesView, NoteForm
+    │   ├── companies/         CompaniesView
     │   └── comments/          CommentList, CommentItem, CommentForm
     ├── context/               AuthContext.tsx, ShellContext.tsx (opens the shared create-board form)
     ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion, useSlowRequest, useDismiss, useFlip
-    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts, navigation.ts, lastBoard.ts, activity.ts, time.ts, format.ts, board.ts
+    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts, navigation.ts, lastBoard.ts, activity.ts, time.ts, format.ts, board.ts, calendar.ts
     ├── types/                 index.ts (every API response type: Board, Column, Card, Comment, Notification, User, ...)
     ├── app/globals.css        Tailwind 4 entry and the Iris @theme tokens
     ├── proxy.ts               auth redirects (Next.js 16 name for middleware)
@@ -457,10 +460,10 @@ Boards and cards match `ILIKE '%q%'` on the name or title. A `q` that looks like
 | (modal on `/boards/[id]`) | `components/cards/CardDetailModal.tsx` | Client | `GET/POST /api/cards/<id>/comments`, `PATCH/DELETE /api/comments/<id>`, `PATCH /api/cards/<id>` | `BaseModal` → card fields + `CommentList` + `CommentForm` |
 | `/my-tasks` | `app/(app)/my-tasks/page.tsx` | **Server** | `GET /api/cards?assignee=me` | `PagePanel`, cards grouped by board (open first, soonest due first), `BaseBadge` |
 | `/profile` | `app/(app)/profile/page.tsx` | Server shell, Client form | `PATCH /api/users/me` | `PagePanel`, `ProfileForm` (client) pre-filled from `AuthContext`, `BaseButton` |
-| `/activity` | `app/activity/page.tsx` | **Server** | `GET /api/activity` | `ActivityList` grouped by day |
-| `/calendar` | `app/calendar/page.tsx` | Client | `GET /api/calendar` | `MonthCalendar` |
-| `/notes` | `app/notes/page.tsx` | Client | `GET`/`POST /api/boards/<id>/notes`, `PATCH`/`DELETE /api/notes/<id>` | board picker, `NoteList`, `NoteForm` in `BaseModal` |
-| `/companies` | `app/companies/page.tsx` | Client | `GET`/`POST /api/companies`, `PATCH`/`DELETE /api/companies/<id>` | `CompanyList`, `CompanyForm` in `BaseModal` |
+| `/activity` | `app/(app)/activity/page.tsx` | **Server** | `GET /api/activity?page=&per_page=50` | `PagePanel`, rows grouped by UTC day (Today, Yesterday, then dates), Older / Newer links |
+| `/calendar` | `app/(app)/calendar/page.tsx` | Server shell, Client calendar | `GET /api/calendar` (the 42 days on screen) | `PagePanel`, `MonthCalendar` (client) |
+| `/notes` | `app/(app)/notes/page.tsx` | Server shell (`GET /api/boards`), Client notes | `GET`/`POST /api/boards/<id>/notes`, `PATCH`/`DELETE /api/notes/<id>` | `PagePanel`, `NotesView` (board picker, note tiles), `NoteForm` in `BaseModal` |
+| `/companies` | `app/(app)/companies/page.tsx` | Server shell (`GET /api/companies`, `GET /api/boards`), Client view | `POST /api/companies`, `PATCH`/`DELETE /api/companies/<id>`, `PATCH /api/boards/<id>` `{ company_id }` | `PagePanel`, `CompaniesView` (company tiles, Link a board), name form in `BaseModal` |
 | `/help` | `app/(app)/help/page.tsx` | **Server** | none | `PagePanel`, static sections |
 | `/settings` | `app/(app)/settings/page.tsx` | Server shell, Client form | `PATCH /api/users/me/password` | `PagePanel`, `PasswordForm` (client), `BaseButton` |
 
@@ -611,7 +614,8 @@ The drop index is computed from `offsetTop` (the layout position), not `getBound
 
 ### 6.11 Board views (R25, R31, R19.7)
 
-- **Tabs:** Kanban, Timeline, and Calendar (`BoardViewTabs`), with the choice kept in the URL as `?view=`.
+- **Tabs:** Kanban, Timeline, and Calendar (`BoardViewTabs`), with the choice kept in the URL as `?view=`, so a reload or a shared link opens the same tab. The search and Filter apply to Kanban and Timeline; the Calendar tab has its own month controls.
+- **Composite controls:** a calendar day is a button that holds the date, up to two chips, and "+N more"; like the sidebar's toggles (6.8) it is written in place in `MonthCalendar.tsx`, because it is a grid cell, not an action that `BaseButton` or `TileButton` describes.
 - **Timeline:** one row per card over a 21-day window centred on today. The bar runs from `created_at` to `due_date`, coloured by `columnTone`. Cards without a due date show "No due date".
 - **Calendar tab:** `MonthCalendar` with `board_id` set.
 - **Filter:** priority chips, applied in the browser and combined with search. Dragging is off while a filter or search is active (R31.2).

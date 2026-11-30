@@ -19,6 +19,7 @@ import {
   LogOut,
   NotebookPen,
   Plus,
+  Search,
   Settings,
   User,
   type LucideIcon,
@@ -149,7 +150,7 @@ export default function Sidebar({
 }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { openCreateBoard } = useShell();
+  const { openCreateBoard, openSearch } = useShell();
   const [moreOpen, setMoreOpen] = useState(() => isActive(pathname, "/my-tasks") || isActive(pathname, "/profile"));
   const moreId = useId();
   const lastBoard = useSyncExternalStore(subscribeLastBoard, readLastBoard, () => null);
@@ -216,6 +217,16 @@ export default function Sidebar({
           </>
         )}
       </MenuButton>
+
+      <button
+        type="button"
+        onClick={openSearch}
+        className="flex h-[38px] w-full items-center gap-2 rounded-[11px] border border-line bg-panel px-2.5 text-left text-[13px] text-ink-500 hover:border-ink-300"
+      >
+        <Search aria-hidden="true" size={16} strokeWidth={1.75} />
+        Search
+        <kbd className="ml-auto font-sans text-[11px] font-semibold text-ink-500">Ctrl K</kbd>
+      </button>
 
       <nav aria-label="Pages" className="flex flex-col gap-0.5">
         {link("/", LayoutDashboard, "Overview")}

@@ -37,7 +37,7 @@ const openCreateBoard = jest.fn();
 function renderSidebar(props: Partial<Parameters<typeof Sidebar>[0]> = {}) {
   render(
     <AuthProvider initialToken="token" initialUser={user}>
-      <ShellContext.Provider value={{ openCreateBoard, openCreateTask: jest.fn(), activeBoard: null, setActiveBoard: jest.fn() }}>
+      <ShellContext.Provider value={{ openCreateBoard, openCreateTask: jest.fn(), openSearch: jest.fn(), activeBoard: null, setActiveBoard: jest.fn() }}>
         <Sidebar boards={boards} recent={recent} open={false} onNavigate={jest.fn()} {...props} />
       </ShellContext.Provider>
     </AuthProvider>,

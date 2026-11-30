@@ -19,6 +19,8 @@ interface ShellActions {
   openCreateBoard: () => void;
   /** On a board page: the add-card form. Elsewhere: pick a board first. */
   openCreateTask: () => void;
+  /** The Ctrl+K search palette (R30.3). */
+  openSearch: () => void;
   activeBoard: ActiveBoard | null;
   setActiveBoard: (board: ActiveBoard | null) => void;
 }
