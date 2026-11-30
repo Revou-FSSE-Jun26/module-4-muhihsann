@@ -19,7 +19,7 @@ I built RevoTask through a spec-first, AI-assisted workflow: I wrote the brief a
 |---|---|
 | Specs and guidelines | Done: 33 requirements with 150 acceptance criteria, 49 guidelines, 23 CHANGELOG refinements |
 | Flask API | Done and deployed: 12 blueprints, 45 routes, 270 pytest tests passing |
-| Next.js frontend | In progress (design approved as a clickable mock; tasks 15–27 and 48–61 in [`specs/tasks.md`](specs/tasks.md)) |
+| Next.js frontend | In progress: login and register, the app shell, Dashboard, Board with drag-and-drop, and card details are built ([screenshots](#screenshots)); the other pages are next ([`specs/tasks.md`](specs/tasks.md)) |
 | Playwright E2E against the live app | Planned (tasks 29–33) |
 
 This README is updated as each part ships.
@@ -214,19 +214,37 @@ Coming with the frontend:
 
 ## Screenshots
 
-Added as each part ships, in [`docs/screenshots/`](docs/screenshots/):
+### Dashboard
 
-- [ ] Postman run against the live API (all blueprints)
-- [ ] Dashboard
-- [ ] Board Detail with columns and cards
-- [ ] A card being dragged between columns
-- [ ] Card Detail modal with comments
-- [ ] Notification bell with an unread count
-- [ ] My Tasks
-- [ ] Profile
-- [ ] Register and Login
-- [ ] Mobile view (DevTools device mode)
-- [ ] Playwright HTML report against the live URL
+![Dashboard](docs/screenshots/dashboard.png)
+
+### Board
+
+![Board](docs/screenshots/board-detail.png)
+
+### Moving a card
+
+![Dragging a card to another column](docs/screenshots/drag.png)
+
+### Card details
+
+![Card details with comments and time](docs/screenshots/card-modal.png)
+
+### Notifications
+
+![Notifications](docs/screenshots/notification-bell.png)
+
+### Login and register
+
+| | |
+|---|---|
+| ![Login](docs/screenshots/login.png) | ![Register](docs/screenshots/register.png) |
+
+### On a phone
+
+<img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="320">
+
+More screenshots (My Tasks, Profile, the other sidebar pages, the Postman run, and the Playwright report) are added as those parts ship.
 
 ---
 

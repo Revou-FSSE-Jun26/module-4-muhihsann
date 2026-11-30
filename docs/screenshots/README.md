@@ -19,7 +19,7 @@ Screenshots for the main README.
 
 ## How they're taken
 
-- From the live app on Vercel, not the dev server.
+- From a production build (`npm run build` + `npm run start`) connected to the live API, not the dev server, so there is no dev overlay. They are retaken from the Vercel URL once the frontend is deployed.
 - Signed in as a normal-looking account, on boards with realistic work. No test accounts or test boards in view.
 - Plain captures at a normal browser size (1440×900), and phone shots from the browser's device mode. No frames, labels, or notes drawn on them.
 - No leftover toasts or hover states unless the shot is about them.
