@@ -284,26 +284,26 @@ Legend: `[ ]` not started, `[x]` done.
 
 ## Phase E: End-to-end tests and deployment
 
-- [ ] **28. Deploy the frontend to Vercel**
+- [x] **28. Deploy the frontend to Vercel**
   - Root `frontend/`. Set `NEXT_PUBLIC_API_BASE_URL` and `API_BASE_URL` to the Render URL. Add the Vercel URL to `CORS_ORIGINS` on Render and redeploy the API.
   - Design: 8
 
-- [ ] **29. Playwright setup** (`frontend/playwright.config.ts`)
+- [x] **29. Playwright setup** (`frontend/playwright.config.ts`)
   - `baseURL` from `E2E_BASE_URL`, desktop Chromium and mobile (iPhone 13) projects, HTML reporter, `retries: 1` on CI only.
   - Guidelines: FE-14
 
-- [ ] **30. `e2e/auth.spec.ts`:** the 4 auth scenarios
+- [x] **30. `e2e/auth.spec.ts`:** the 4 auth scenarios
   - Valid login redirects to `/`. Invalid credentials show an error. An unauthenticated visit redirects to `/login`. After logout, `/` redirects to `/login`.
   - ACs: R2.3, R2.4, R3.1, R3.2 · Design: 7
 
-- [ ] **31. `e2e/kanban.spec.ts`:** the 8-step Kanban journey
+- [x] **31. `e2e/kanban.spec.ts`:** the 8-step Kanban journey
   - Log in, create a board, add 2 columns, create a card, drag it to the second column, reload and check it's still there, add a comment, edit the comment.
   - ACs: R4.1, R6.1, R7.1, R8.4, R8.6, R9.1, R9.5, R9.9 · Design: 7
 
-- [ ] **32. `e2e/features.spec.ts`:** search, notification bell, mobile layout
+- [x] **32. `e2e/features.spec.ts`:** search, notification bell, mobile layout
   - ACs: R14.1, R14.3, R10.6, R5.3 · Design: 7
 
-- [ ] **33. Run the full suite against the live Vercel URL**
+- [x] **33. Run the full suite against the live Vercel URL**
   - `E2E_BASE_URL=<vercel url> npx playwright test`. All tests pass. Commit `frontend/playwright-report/`. Check with `grep -r waitForTimeout frontend/e2e` that there are 0 matches.
   - Guidelines: FE-14
 

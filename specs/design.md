@@ -652,7 +652,9 @@ The drop index is computed from `offsetTop` (the layout position), not `getBound
 `e2e/features.spec.ts`
 - Search shows only the matching card, and shows "No cards match" for a miss.
 - After a second user adds this user to a board (set up through the API), the bell shows an unread count.
-- Mobile project (iPhone 13 viewport): the board page scrolls horizontally, and the header has no overflow.
+- Mobile project (iPhone 13 viewport): the board page scrolls horizontally, and the page itself has no overflow (`document.documentElement.scrollWidth - innerWidth <= 0`).
+
+**Hydration.** Every spec that types into a server-rendered form first calls `waitForHydration()` (`e2e/helpers/api.ts`), which waits until React has attached to the element. WebKit hydrates late enough that text typed before that point never reaches React state. It is a wait on a real condition, not a sleep.
 
 ---
 

@@ -7,7 +7,7 @@ I built RevoTask through a spec-first, AI-assisted workflow: I wrote the brief a
 | | |
 |---|---|
 | **Live API** | https://revotask-e268.onrender.com (health: [`/api/health`](https://revotask-e268.onrender.com/api/health)) |
-| **Live app** | coming with the frontend deploy (Vercel) |
+| **Live app** | https://revotask-ihsan.vercel.app (create an account on the register page) |
 | **Specs** | [`specs/`](specs/): brief, requirements, design, tasks, CHANGELOG |
 | **Guidelines** | [`guidelines/`](guidelines/): frontend, backend, database |
 
@@ -17,10 +17,10 @@ I built RevoTask through a spec-first, AI-assisted workflow: I wrote the brief a
 
 | Part | State |
 |---|---|
-| Specs and guidelines | Done: 33 requirements with 150 acceptance criteria, 49 guidelines, 23 CHANGELOG refinements |
+| Specs and guidelines | Done: 33 requirements with 150 acceptance criteria, 49 guidelines, 48 CHANGELOG refinements |
 | Flask API | Done and deployed: 12 blueprints, 45 routes, 270 pytest tests passing |
-| Next.js frontend | In progress: login and register, the app shell, Dashboard, Board with drag-and-drop, and card details are built ([screenshots](#screenshots)); the other pages are next ([`specs/tasks.md`](specs/tasks.md)) |
-| Playwright E2E against the live app | Planned (tasks 29–33) |
+| Next.js frontend | Done and deployed on Vercel: every page, with drag-and-drop, roles, and the phone layout ([screenshots](#screenshots)) |
+| Playwright E2E against the live app | Done: 21 passed, 9 skipped by design, 0 `waitForTimeout` ([report](#playwright-report)) |
 
 This README is updated as each part ships.
 
@@ -175,7 +175,12 @@ The API runs at http://127.0.0.1:5000. Check http://127.0.0.1:5000/api/health.
 
 ### Frontend (Next.js)
 
-Coming with the frontend. The steps will be: `cd frontend`, `npm install`, copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_API_BASE_URL` and `API_BASE_URL` to the API URL, then `npm run dev`.
+```bash
+cd frontend
+npm install
+cp .env.example .env.local   # set NEXT_PUBLIC_API_BASE_URL and API_BASE_URL to the API URL
+npm run dev                  # http://localhost:3000
+```
 
 ---
 
@@ -205,10 +210,15 @@ How to run the collection in the Postman app is in [`docs/postman/README.md`](do
 
 ### Frontend: React Testing Library and Playwright
 
-Coming with the frontend:
-- `npm test` from `frontend/`
-- `npx playwright install` to download the browsers, then `npx playwright test` against the live Vercel URL
-- `npx playwright show-report` to open the HTML report
+```bash
+cd frontend
+npm test                                   # 228 React Testing Library tests
+npx playwright install                     # once, downloads Chromium and WebKit
+E2E_BASE_URL=https://revotask-ihsan.vercel.app npx playwright test
+npx playwright show-report                 # opens the HTML report
+```
+
+The suite makes its own users and boards through the API, so it doesn't depend on the demo workspace. On Windows PowerShell set the URL first with `$env:E2E_BASE_URL="https://revotask-ihsan.vercel.app"`.
 
 ---
 
@@ -284,9 +294,17 @@ Coming with the frontend:
 
 ### On a phone
 
-<img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="320">
+<img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="320"> <img src="docs/screenshots/mobile-board.png" alt="Board on a phone" width="320">
 
-The Postman run and the Playwright report are added once the app is deployed.
+The board scrolls sideways inside its own strip. The page itself doesn't (R5.3).
+
+### Playwright report
+
+![Playwright HTML report](docs/screenshots/playwright-report.png)
+
+21 passed, 0 failed on the live Vercel URL. The 9 skipped tests are by design: the drag journey runs on the desktop project (it needs a mouse), and the phone layout check runs on the phone project. The full report is in [`frontend/playwright-report/`](frontend/playwright-report/).
+
+The Postman run is added when I export it.
 
 ---
 

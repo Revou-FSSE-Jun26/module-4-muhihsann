@@ -656,3 +656,13 @@ def delete_card(card_id, user_id):
 > ... kept in the URL as `?view=`, so a reload or a shared link opens the same tab. ... a calendar day is a button that holds the date, up to two chips, and "+N more" ... written in place in `MonthCalendar.tsx`.
 
 **Why:** The design said the tab is in the URL but not what that buys, so I wrote it down: the browser check reloads on the Calendar tab and expects to stay there. A calendar day is one of the places FE-05's "no raw buttons" can't apply, like the sidebar's toggles in V-06: it's a grid cell with its own layout, not an action. I wrote the exception into the design so it's a decision on record, not a silent one. The note tiles, which first reused `BaseButton` with conflicting classes, got a shared `TileButton` instead.
+---
+## Round 20: End-to-end tests on the live app (2026-12-01)
+**Trigger:** I ran the Playwright suite against `https://revotask-ihsan.vercel.app`. The first run gave 15 passed, 6 failed, 9 skipped, and most failures were on the iPhone 13 (WebKit) project.
+### C-48: Specs wait for hydration, and the phone check measures the page (`specs/design.md` 7)
+**Before**
+> - Mobile project (iPhone 13 viewport): the board page scrolls horizontally, and the header has no overflow.
+**After**
+> - Mobile project (iPhone 13 viewport): the board page scrolls horizontally, and the page itself has no overflow (`document.documentElement.scrollWidth - innerWidth <= 0`).
+> **Hydration.** Every spec that types into a server-rendered form first calls `waitForHydration()` ...
+**Why:** Two things the first run showed. First, "the header has no overflow" was too narrow: the real fault was the whole page being 645 px wider than a 390 px screen, caused by absolutely positioned `sr-only` counts escaping the board strip (violation report V-08), and a header check would have passed. Measuring the document is the check that matches R5.3. Second, three of the failures were WebKit filling in the login form before React had hydrated it, so the fields looked filled but the state was empty and the form answered "Enter your email." I rejected a fixed delay because I don't allow `waitForTimeout` (FE-14), so the helper waits until React has attached to the form. The desktop failure was a locator matching two `role="alert"` elements (the form message and Next's route announcer), so the spec now looks inside the form.
