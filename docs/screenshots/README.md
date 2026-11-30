@@ -1,17 +1,25 @@
 # Screenshots
 
-Screenshots for the main README, saved here with these names as each part ships:
+Screenshots for the main README.
 
 | File | Shows |
 |---|---|
-| `postman-runner.png` | Postman Collection Runner against the live API, all requests passing ([how to run it](../postman/README.md)) |
+| `login.png`, `register.png` | Login and Register |
 | `dashboard.png` | Dashboard with stat cards and boards |
-| `board-detail.png` | Board Detail with columns and cards |
-| `drag.png` | A card mid-drag between columns |
-| `card-modal.png` | Card Detail modal with comments |
-| `notification-bell.png` | Notification bell with an unread count |
+| `board-detail.png` | Board with columns and cards |
+| `drag.png` | A card being dragged between columns |
+| `card-modal.png` | Card details with comments |
+| `notification-bell.png` | Notification bell with unread notifications |
 | `my-tasks.png` | My Tasks |
-| `profile.png` | Profile |
-| `register.png`, `login.png` | Register and Login |
-| `mobile.png` | Mobile view in DevTools device mode |
-| `playwright-report.png` | Playwright HTML report against the live Vercel URL |
+| `activity.png`, `calendar.png`, `notes.png`, `companies.png` | The other sidebar pages |
+| `profile.png`, `settings.png`, `help.png` | Profile, Settings, Help Center |
+| `mobile.png` | The app on a phone-sized screen |
+| `postman-runner.png` | Postman Collection Runner against the live API |
+| `playwright-report.png` | Playwright report against the live app |
+
+## How they're taken
+
+- From the live app on Vercel, not the dev server.
+- Signed in as a normal-looking account, on boards with realistic work. No test accounts or test boards in view.
+- Plain captures at a normal browser size (1440×900), and phone shots from the browser's device mode. No frames, labels, or notes drawn on them.
+- No leftover toasts or hover states unless the shot is about them.
