@@ -17,7 +17,9 @@ Screenshots for the main README.
 | `search.png` | Ctrl+K search |
 | `profile.png`, `settings.png`, `help.png` | Profile, Settings, Help Center |
 | `mobile.png` | The app on a phone-sized screen |
-| `postman-runner.png` | Postman Collection Runner against the live API |
+| `postman-blueprints.png` | Every blueprint folder in the Newman run against the live API |
+| `postman-newman-run.png` | The Postman collection run with Newman (htmlextra report) against the live API |
+| `postman-runner.png` | Postman Collection Runner against the live API, taken in the Postman app |
 | `playwright-report.png` | Playwright report against the live app |
 
 ## How they're taken

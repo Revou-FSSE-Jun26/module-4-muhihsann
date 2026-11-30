@@ -2,12 +2,13 @@
 
 RevoTask is a Trello-like task manager for small teams. A team creates a board, splits work into columns such as To Do, In Progress, and Done, and moves cards between them by drag-and-drop. Members discuss cards in comments, log the time they spend, get notified when something involves them, and see all their assigned cards in one list. Board admins control who can access a board and follow progress through analytics.
 
-I built RevoTask through a spec-first, AI-assisted workflow: I wrote the brief and the coding guidelines myself, used Kiro to generate and iterate the specs and the code, and reviewed every output against my guidelines before committing it.
+I built RevoTask through a spec-first, AI-assisted workflow: I wrote the brief and the coding guidelines myself, used Kiro to generate and iterate the specs and the code, and reviewed every output against my guidelines before committing it. Both halves are live: the Flask API on Render with PostgreSQL on Supabase, and the Next.js app on Vercel.
 
 | | |
 |---|---|
 | **Live API** | https://revotask-e268.onrender.com (health: [`/api/health`](https://revotask-e268.onrender.com/api/health)) |
 | **Live app** | https://revotask-ihsan.vercel.app (create an account on the register page) |
+| **E2E report** | 21 Playwright tests passed on the live app: [see the report](#playwright-report) |
 | **Specs** | [`specs/`](specs/): brief, requirements, design, tasks, CHANGELOG |
 | **Guidelines** | [`guidelines/`](guidelines/): frontend, backend, database |
 
@@ -21,8 +22,6 @@ I built RevoTask through a spec-first, AI-assisted workflow: I wrote the brief a
 | Flask API | Done and deployed: 12 blueprints, 45 routes, 270 pytest tests passing |
 | Next.js frontend | Done and deployed on Vercel: every page, with drag-and-drop, roles, and the phone layout ([screenshots](#screenshots)) |
 | Playwright E2E against the live app | Done: 21 passed, 9 skipped by design, 0 `waitForTimeout` ([report](#playwright-report)) |
-
-This README is updated as each part ships.
 
 ---
 
@@ -39,35 +38,33 @@ Editing or deleting a comment is limited to its author for both roles.
 
 ## Features
 
-**Built and live in the API**
-- **Authentication:** registration with hashed passwords, and login that returns a JWT valid for 24 hours. Every route except register, login, and health needs a valid token.
-- **Boards, columns, and cards:** full create, read, update, and delete. Deleted items are soft-deleted, so history is kept.
-- **Drag-and-drop ordering with FLOAT positions:** a moved card gets the midpoint between its new neighbours, so a move updates one row. If two positions get closer than 1e-6, the column is renumbered in the same transaction. Moves are validated by `CardPositionSchema` (`column_id` must be a UUID, `order` a positive float).
-- **Card details:** a short code per board (for example `WEB-145`, numbered by an atomic counter), due date, priority (Low, Medium, High, Urgent), assignee, completion, and comment count.
-- **Comments:** list, add, edit, and delete, with owner-only edit and delete.
-- **Notifications:** created when you are assigned a card, when someone comments on your card, and when you are added to a board. The list is paginated with `page` and `per_page` and returns an unread count across all pages.
-- **Analytics (Admin only):** cards per column, cards completed this week, and per-member activity, all counted by SQL joins and `GROUP BY`.
-- **Membership:** add members by email, change roles, remove members, with a guard that keeps at least one Admin.
-- **Time tracking and dashboard stats:** log minutes on a card, and see active users, active projects, total and pending tasks, and time tracked this week.
-- **Activity feed, calendar, notes, companies, global search, and password change.**
+All of these are built, deployed, and covered by tests.
 
-**Planned in the frontend** (see [`specs/requirements.md`](specs/requirements.md) R1–R33)
-- Dashboard, Board Detail (Kanban, Timeline, and Calendar views), Card Detail modal with comments, My Tasks, Profile, Register, Login, Activity, Calendar, Notes, Companies, Help, and Settings pages
-- Native HTML5 drag-and-drop with an optimistic update, a tilted "lifted" card, and rollback if the save fails
-- Notification bell polling every 30 seconds with an unread badge
-- Card search with a 300 ms debounce, a priority filter, and Ctrl+K search across boards and cards
-- Iris colour theme, mobile layout with a sliding sidebar, and reduced-motion support
+- **JWT authentication with protected routes:** registration with hashed passwords, and login that returns a JWT valid for 24 hours. Every API route except register, login, and health needs a valid token. In the app, every signed-in page redirects to `/login` without a session, and a rejected token logs you out.
+- **Board and column management:** create, rename, and delete boards; add, rename, recolour, reorder, and delete columns. Deleted items are soft-deleted, so history is kept.
+- **Cards with drag-and-drop using the FLOAT order strategy:** native HTML5 drag-and-drop with an optimistic update, a tilted "lifted" card, and rollback if the save fails. A moved card gets the midpoint between its new neighbours, so a move updates one row. If two positions get closer than 1e-6, the column is renumbered in the same transaction. Moves are validated by `CardPositionSchema` (`column_id` must be a UUID, `order` a positive float).
+- **Card details:** a short code per board (for example `WEB-145`, numbered by an atomic counter), description, due date, priority (Low, Medium, High, Urgent), assignee, completion, and time logged.
+- **Comments:** add, edit, and delete in the card modal, with owner-only edit and delete.
+- **Notifications with an unread badge:** created when you are assigned a card, when someone comments on your card, and when you are added to a board. The bell polls every 30 seconds and shows the unread count.
+- **Card search with a 300 ms debounce:** plus a priority filter on the board, and Ctrl+K search across boards and cards.
+- **My Tasks:** every card assigned to you, across all boards.
+- **User profile management:** edit your name and email, change your password, and see your own stats.
+- **Analytics per board (Admin only):** cards per column, cards completed this week, and per-member activity, all counted by SQL joins and `GROUP BY`.
+- **Membership and roles:** add members by email, change roles, remove members, with a guard that keeps at least one Admin.
+- **More pages:** Dashboard stats, board Timeline and Calendar views, Activity feed, Calendar, Notes, Companies, Help Center, and Settings.
+- **Design:** Iris colour theme, a phone layout with a sliding sidebar, and reduced-motion support.
+- **Playwright E2E suite:** the 4 auth scenarios and the 8-step Kanban journey, run against the live Vercel URL ([details](#frontend-react-testing-library-and-playwright)).
 
 ## Tech stack
 
 | Layer | Technology |
 |---|---|
 | Frontend | Next.js (App Router), React, TypeScript, Tailwind CSS, react-hot-toast, lucide-react |
+| Testing | pytest, React Testing Library with Jest, Playwright |
 | Backend | Flask, SQLAlchemy, Flask-Migrate (Alembic), Flask-JWT-Extended, Marshmallow, Flask-CORS, python-dotenv, Gunicorn, psycopg 3 |
 | Database | PostgreSQL in production (Supabase), SQLite for local development and tests |
-| Testing | pytest, React Testing Library with Jest, Playwright |
 | Deployment | Render (API), Supabase (PostgreSQL), Vercel (frontend) |
-| AI tools | Kiro (specs, steering, code generation, review), Kiro CLI (planned for frontend tests and final documentation) |
+| AI tools | Kiro (specs, steering, code generation, review), Kiro CLI (frontend tests and documentation) |
 
 Railway was the original plan for the API and database. My Railway trial had expired at deploy time, so I moved to Render and Supabase without code changes (CHANGELOG C-23, [`docs/deployment-notes.md`](docs/deployment-notes.md)).
 
@@ -91,10 +88,10 @@ From [`specs/project-brief.md`](specs/project-brief.md):
 1. **Brief.** I wrote the project brief, user roles, and non-functional requirements ([`specs/project-brief.md`](specs/project-brief.md)).
 2. **Guidelines before code.** I wrote [`guidelines/frontend.md`](guidelines/frontend.md), [`backend.md`](guidelines/backend.md), and [`database.md`](guidelines/database.md) before generating any code. Each guideline has a Rule, a Rationale, and an Example, and each file owns one layer so the rules don't overlap. Steering files in [`.kiro/steering/`](.kiro/steering/) load them into Kiro whenever it touches Python or TypeScript files.
 3. **Specs with Kiro.** Kiro generated `requirements.md`, `design.md`, and `tasks.md`. I reviewed each draft against the guidelines and fixed every contradiction I found. Every requirement has acceptance criteria, every criterion maps to a route or page in the design, and every route and page has a task. A script checks this traceability.
-4. **Refinement log.** [`specs/CHANGELOG.md`](specs/CHANGELOG.md) records 23 refinements, each with a before and an after and the reason. Examples: a guideline example that passed `card.id` in the wrong argument position (C-13), an eager-load example that would have shown deleted cards (C-08), and a model name that clashed with `db.Column` (C-07).
+4. **Refinement log.** [`specs/CHANGELOG.md`](specs/CHANGELOG.md) records 48 refinements, each with a before and an after and the reason. Examples: a guideline example that passed `card.id` in the wrong argument position (C-13), an eager-load example that would have shown deleted cards (C-08), and a model name that clashed with `db.Column` (C-07).
 5. **Code with review.** Kiro generated each blueprint, and I reviewed it against the guidelines before committing. Each commit was shown to me as a preview first (what changes, why, and which guideline it follows), and I approved it before it went in.
 6. **Violations.** [`docs/violation-report.md`](docs/violation-report.md) lists the guideline violations found in generated code, each with the guideline it breaks, the code before, the fix, and the test that proves it. When review showed a guideline itself was wrong, I logged it in the CHANGELOG instead.
-7. **Tests.** Backend tests were generated and reviewed right after each blueprint, not at the end (270 pytest tests). Kiro CLI is planned for generating and refining the frontend React Testing Library and Playwright suites and the final documentation.
+7. **Tests and documentation with Kiro CLI.** I use Kiro CLI to generate and refine the tests and the documentation. Backend tests are generated and reviewed right after each blueprint, not at the end (270 pytest tests). Frontend React Testing Library tests sit next to each component (228 tests), and the Playwright suite runs against the live Vercel URL. I refine the tests by running them: the first live Playwright run failed 6 tests on the iPhone project, and fixing them found a real layout bug (V-08) and a hydration race (C-48). Kiro CLI also drafts this README and the docs in `docs/`, and I review them like code.
 
 ---
 
@@ -115,7 +112,13 @@ RevoTask/
 │   ├── migrations/       Flask-Migrate (reviewed by hand before every upgrade)
 │   ├── tests/            pytest suite
 │   └── scripts/          live smoke test
-└── frontend/         Next.js app (in progress)
+└── frontend/         Next.js app
+    ├── app/              routes (signed-in pages in app/(app)/)
+    ├── components/       shared/ plus one folder per feature
+    ├── hooks/, lib/      useDragAndDrop, useNotifications, useDebounce; apiClient, permissions, theme
+    ├── __tests__/        React Testing Library suite
+    ├── e2e/              Playwright suite
+    └── playwright-report/ HTML report of the live run
 ```
 
 ## API at a glance
@@ -175,12 +178,16 @@ The API runs at http://127.0.0.1:5000. Check http://127.0.0.1:5000/api/health.
 
 ### Frontend (Next.js)
 
+In a second terminal, from the repository root:
+
 ```bash
 cd frontend
 npm install
-cp .env.example .env.local   # set NEXT_PUBLIC_API_BASE_URL and API_BASE_URL to the API URL
+cp .env.example .env.local   # Windows: copy .env.example .env.local
 npm run dev                  # http://localhost:3000
 ```
+
+In `.env.local`, set `NEXT_PUBLIC_API_BASE_URL` and `API_BASE_URL` to the API: `http://127.0.0.1:5000` for the local API from the step above, or `https://revotask-e268.onrender.com` for the live one.
 
 ---
 
@@ -218,7 +225,13 @@ E2E_BASE_URL=https://revotask-ihsan.vercel.app npx playwright test
 npx playwright show-report                 # opens the HTML report
 ```
 
-The suite makes its own users and boards through the API, so it doesn't depend on the demo workspace. On Windows PowerShell set the URL first with `$env:E2E_BASE_URL="https://revotask-ihsan.vercel.app"`.
+What the suite covers:
+
+- `e2e/auth.spec.ts`, the 4 auth scenarios: a valid login lands on the Dashboard; wrong credentials show "Invalid email or password" and stay on `/login`; a signed-out visit to `/` goes to `/login`; after logging out, `/` goes to `/login`.
+- `e2e/kanban.spec.ts`, the 8-step Kanban journey: log in, create a board, add "To Do" and "Done", create a card, drag it to "Done", reload and check it is still in "Done", add a comment, edit the comment.
+- `e2e/features.spec.ts`: search, the notification bell's unread count, and the phone layout.
+
+Every wait is a web-first assertion; there is no `waitForTimeout` anywhere in the suite. It makes its own users and boards through the API, so it doesn't depend on the demo workspace. On Windows PowerShell set the URL first with `$env:E2E_BASE_URL="https://revotask-ihsan.vercel.app"`.
 
 ---
 
@@ -304,7 +317,13 @@ The board scrolls sideways inside its own strip. The page itself doesn't (R5.3).
 
 21 passed, 0 failed on the live Vercel URL. The 9 skipped tests are by design: the drag journey runs on the desktop project (it needs a mouse), and the phone layout check runs on the phone project. The full report is in [`frontend/playwright-report/`](frontend/playwright-report/).
 
-The Postman run is added when I export it.
+### Postman collection run
+
+![Every blueprint folder in the Postman collection run against the live API](docs/screenshots/postman-blueprints.png)
+
+![Postman collection run summary: 76 assertions, 0 failed](docs/screenshots/postman-newman-run.png)
+
+The collection in [`docs/postman/`](docs/postman/) run against https://revotask-e268.onrender.com with Newman, Postman's command-line runner, and its htmlextra report. All 8 blueprints are reachable on the public URL (auth, users, boards, columns, cards, comments, notifications, analytics), plus health and cleanup: 32 requests, 76 assertions, 0 failed.
 
 ---
 
