@@ -237,3 +237,45 @@ The Help link uses `iconButtonClasses()`, so it looks the same as the buttons wi
 ```
 
 **Verified by:** `__tests__/boards/BoardGrid.test.tsx` finds the button by role and name and checks it opens the form; the Dashboard browser check created a board through it. A search of `components/boards` and `components/dashboard` for `<button` returns nothing.
+
+---
+
+## V-08: The board page was wider than a phone screen
+
+**Files:** `frontend/components/boards/BoardHeader.tsx`, `frontend/components/boards/KanbanBoard.tsx` (before commit)
+
+**Guideline:** FE-12, "The Kanban board scrolls horizontally inside its own container (`overflow-x-auto`)" and "The app must be usable at mobile width without cut-off or overlapping content."
+
+**Generated code**
+
+```tsx
+// BoardHeader.tsx
+<div className="flex flex-wrap items-start gap-x-4 gap-y-3">
+  <div className="min-w-0 flex-1">...title, role badge, "4 columns · 3 cards · 1 member"...</div>
+  <div className="flex items-center gap-2">...Members, Analytics, Board options...</div>
+</div>
+
+// KanbanBoard.tsx
+<div ref={rootRef} hidden={view !== "kanban"} className="-mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-3">
+```
+
+**Problem:** The Playwright phone check (iPhone 13, WebKit) found the page 645 px wider than the 390 px screen, so the whole page scrolled sideways, not only the board strip. There were three causes:
+
+- Each column header has a `sr-only` count, which is `position: absolute`. The strip had no positioned ancestor, so those spans were placed relative to the page and were not clipped by the strip's `overflow-x-auto`. The last column's span sat at x = 1035 and stretched the document.
+- `flex-1` gives the title block a basis of 0, so the row never wrapped. The buttons kept their width and the title was squeezed until the board key was covered by the Members button and "4 columns · 3 cards · 1 member" broke onto one word per line.
+- The button row could not wrap, so with three buttons the options button stuck out 4 px past the panel.
+
+The desktop checks missed all three, because at 1440 px everything fits.
+
+**Fix:**
+
+```tsx
+// BoardHeader.tsx: below 16rem the title takes its own line
+<div className="min-w-0 grow basis-64">...</div>
+<div className="flex flex-wrap items-center gap-2">...</div>
+
+// KanbanBoard.tsx: the strip is the containing block, so it clips everything inside it
+<div ref={rootRef} hidden={view !== "kanban"} className="relative -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-3">
+```
+
+**Verified by:** `e2e/features.spec.ts` "on a phone the board scrolls sideways inside its strip, and the page doesn't (R5.3)" checks `document.documentElement.scrollWidth - innerWidth <= 0` with four 288 px columns. It failed before the fix and passes after it, on a local production build.

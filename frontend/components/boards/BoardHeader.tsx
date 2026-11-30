@@ -49,7 +49,8 @@ export default function BoardHeader({ board, members }: { board: BoardDetail; me
 
   return (
     <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
-      <div className="min-w-0 flex-1">
+      {/* basis-64: below 16rem the title takes its own line instead of being squeezed next to the buttons. */}
+      <div className="min-w-0 grow basis-64">
         <div className="flex flex-wrap items-center gap-2.5">
           <span
             aria-hidden="true"
@@ -66,7 +67,7 @@ export default function BoardHeader({ board, members }: { board: BoardDetail; me
         </p>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <BaseButton variant="secondary" onClick={() => setPanel("members")} aria-label={`Members (${members.length})`}>
           <AvatarStack people={members.map((m) => ({ id: m.user_id, name: m.name }))} max={3} />
           <Users aria-hidden="true" size={16} strokeWidth={1.75} />

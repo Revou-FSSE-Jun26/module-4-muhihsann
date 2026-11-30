@@ -211,7 +211,7 @@ export default function KanbanBoard({
         </div>
       )}
 
-      <div ref={rootRef} hidden={view !== "kanban"} className="-mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-3">
+      <div ref={rootRef} hidden={view !== "kanban"} className="relative -mx-1 mt-4 flex gap-3 overflow-x-auto px-1 pb-3">
         {columns.map((column, index) => (
           <KanbanColumn
             key={column.id}
