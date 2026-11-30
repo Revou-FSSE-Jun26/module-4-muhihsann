@@ -70,7 +70,7 @@ RevoTask/
     │   ├── auth/              AuthShell, LoginForm, RegisterForm, SlowServerNotice
     │   ├── dashboard/         StatCards
     │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster
-    │   ├── boards/            BoardGrid, CreateBoardForm, BoardPicker, KanbanBoard, KanbanColumn, BoardToolbar, ColumnMenu, ColumnNameForm, AnalyticsPanel, MembersPanel, AddMemberForm
+    │   ├── boards/            BoardGrid, CreateBoardForm, BoardPicker, KanbanBoard, KanbanColumn, BoardToolbar, ColumnMenu, ColumnNameForm, BoardHeader, BoardSettingsForm, AnalyticsPanel, MembersPanel
     │   ├── cards/             CardItem, DragGhost, AddCardForm, CardDetailModal, TimeLog
     │   └── comments/          CommentList, CommentItem, CommentForm
     ├── context/               AuthContext.tsx, ShellContext.tsx (opens the shared create-board form)
@@ -451,7 +451,7 @@ Boards and cards match `ILIKE '%q%'` on the name or title. A `q` that looks like
 | `/register` | `app/register/page.tsx` | Server shell, Client form | `POST /api/auth/register` | `AuthShell`, `RegisterForm` (client), `TextField`, `BaseButton` |
 | `/login` | `app/login/page.tsx` | Server shell, Client form | `POST /api/auth/login` | `AuthShell`, `LoginForm` (client), `TextField`, `BaseButton` |
 | `/` | `app/(app)/page.tsx` | **Server** | `GET /api/users/me/stats`, `GET /api/boards` (in parallel) | `StatCards`, `BoardGrid`; `CreateBoardForm` in `BaseModal`, mounted once in `AppShell` |
-| `/boards/[id]` | `app/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>` | `KanbanBoard` (client), `SearchInput`, `AddColumnForm`, `AnalyticsPanel` (admin only), `MembersPanel` |
+| `/boards/[id]` | `app/(app)/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>`, `GET /api/boards/<id>/members`, `GET /api/users/me/stats` (in parallel) | `BoardHeader` (client: `MembersPanel`, `AnalyticsPanel` and `BoardSettingsForm` for Admins), `StatCards`, `KanbanBoard` (client) |
 | (modal on `/boards/[id]`) | `components/cards/CardDetailModal.tsx` | Client | `GET/POST /api/cards/<id>/comments`, `PATCH/DELETE /api/comments/<id>`, `PATCH /api/cards/<id>` | `BaseModal` → card fields + `CommentList` + `CommentForm` |
 | `/my-tasks` | `app/my-tasks/page.tsx` | **Server** | `GET /api/cards?assignee=me` | grouped list, `BaseBadge`, `BaseButton` |
 | `/profile` | `app/profile/page.tsx` | Client | `PATCH /api/users/me` | `ProfileForm` pre-filled from `AuthContext`, `BaseButton` |
@@ -532,7 +532,7 @@ export async function apiClient<T>(path: string, opts: {
 
 ### 6.6 Board Detail UI
 
-- **Layout:** the board name, key, and your role, then `StatCards` (R22.3), then a toolbar (Filter, search, New) above a horizontal scroller `flex gap-3 overflow-x-auto` holding `w-72 shrink-0` columns (FE-12). Add column is a dashed tile after the last column, for Admins. Members and Analytics open from the board header (tasks 23.6, 23.7). On a phone the search takes the first toolbar row and the columns scroll sideways inside their own strip.
+- **Layout:** the board name, key, and your role, then `StatCards` (R22.3), then a toolbar (Filter, search, New) above a horizontal scroller `flex gap-3 overflow-x-auto` holding `w-72 shrink-0` columns (FE-12). Add column is a dashed tile after the last column, for Admins. The board header has Members (everyone can see who is on the board; Admins add by email, change roles, and remove people, including leaving themselves), and for Admins Analytics and a ⋮ menu with board settings (name and card key) and Delete board. On a phone the search takes the first toolbar row and the columns scroll sideways inside their own strip.
 - **Column menu (Admin, FE-20):** ⋮ on the column header: Rename, Move left / Move right (one `PATCH /columns/reorder` with the moved column's new midpoint order), six colour swatches, and Delete, which asks first and says how many cards go with it. The menu is portalled and placed under the button, so the scrolling board can't clip it.
 - **Not found:** the page treats a 403 (not a member) like a 404 and shows the not-found page, so it doesn't confirm that a board id exists.
 - **Search (R14):** `SearchInput` holds the raw text. `KanbanBoard` filters each column's cards with `useDebounce(query, 300)` using a case-insensitive `title.includes`. If nothing matches, it shows "No cards match". Drag is turned off while a filter is active, because the drop position would be computed from a partial list.

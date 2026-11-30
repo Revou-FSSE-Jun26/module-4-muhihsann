@@ -203,15 +203,15 @@ Legend: `[ ]` not started, `[x]` done.
   - `GET /api/boards` on the server, then `POST /api/boards` and `router.refresh()`.
   - ACs: R4.1, R4.2, R4.7 · Design: 6.1 · Guidelines: FE-02, FE-06
 
-- [ ] **23. `/boards/[id]` Board Detail page** (`app/(app)/boards/[id]/page.tsx`, Server Component)
+- [x] **23. `/boards/[id]` Board Detail page** (`app/(app)/boards/[id]/page.tsx`, Server Component)
   - Also adds the top bar's member avatars and Create Task button, which opens `AddCardForm` (R32.3), and calls `rememberBoard()` so the sidebar's Task link opens this board next time, and renders `StatCards` under the board title (task 50, R22.3).
   - [x] 23.1 Server fetch of `GET /api/boards/<id>`, and `notFound()` on 404, and `serverApi()` sends a 401 to `/logout` (6.2) · ACs: R5.2, R8.6 · Guidelines: FE-02
   - [x] 23.2 `KanbanBoard.tsx`, `KanbanColumn.tsx`, `CardItem.tsx`: horizontal scroll layout, drag handlers from `useDragAndDrop`, `data-testid` hooks · ACs: R5.3, R7.6, R8.4, R8.5 · Guidelines: FE-09, FE-12, FE-14
   - [x] 23.3 `ColumnNameForm.tsx` (add and rename), `AddCardForm.tsx` inside `BaseModal`; column rename, delete, and Move left/right (`PATCH /api/boards/<id>/columns/reorder`) · ACs: R6.1, R6.2, R6.3, R6.4, R6.6, R7.1 · Guidelines: FE-06
-  - [ ] 23.4 Board rename and delete for admins · ACs: R4.3, R4.4
+  - [x] 23.4 Board rename (and card key, R20.1) and delete for admins, in `BoardSettingsForm.tsx` and `BoardHeader.tsx` · ACs: R4.3, R4.4
   - [x] 23.5 Search in `BoardToolbar.tsx` + `useDebounce` filter + "No cards match" · ACs: R14.1, R14.2, R14.3 · Guidelines: FE-11
-  - [ ] 23.6 `MembersPanel.tsx`, `AddMemberForm.tsx` (inside `BaseModal`) · ACs: R12.1, R12.2, R12.4, R12.5 · Guidelines: FE-06
-  - [ ] 23.7 `AnalyticsPanel.tsx`: admin only, `GET /api/boards/<id>/analytics` · ACs: R11.6
+  - [x] 23.6 `MembersPanel.tsx` with the add-member form inside it (`BaseModal`) · ACs: R12.1, R12.2, R12.4, R12.5 · Guidelines: FE-06
+  - [x] 23.7 `AnalyticsPanel.tsx`: admin only, `GET /api/boards/<id>/analytics` · ACs: R11.6
 
 - [x] **24. `CardDetailModal.tsx`** (`components/cards/`, Client Component)
   - [x] 24.1 `BaseModal` shell with card fields (title, description, priority, assignee, complete toggle, delete) and a "Move to column" select · ACs: R7.2, R7.3, R7.5, R9.8 · Guidelines: FE-06, FE-13

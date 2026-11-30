@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import BoardHeader from "@/components/boards/BoardHeader";
 import KanbanBoard from "@/components/boards/KanbanBoard";
 import StatCards from "@/components/dashboard/StatCards";
-import BaseBadge from "@/components/shared/BaseBadge";
 import { isApiError } from "@/lib/errors";
-import { roleLabel } from "@/lib/permissions";
 import { serverApi } from "@/lib/serverAuth";
 import type { BoardDetail, Member, Stats } from "@/types";
 
@@ -36,25 +35,11 @@ export default async function BoardPage({ params, searchParams }: PageProps<"/bo
     serverApi<Member[]>(`/api/boards/${encodeURIComponent(id)}/members`),
     serverApi<Stats>("/api/users/me/stats"),
   ]);
-  const cardCount = board.columns.reduce((n, c) => n + c.cards.length, 0);
 
   return (
     <div className="p-3 shell:p-4">
       <div className="rounded-2xl bg-panel p-4 sm:rounded-[20px] sm:p-6 animate-fade-in">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span
-            aria-hidden="true"
-            className="grid h-7 min-w-7 place-items-center rounded-lg bg-ink-900 px-1.5 text-[11px] font-extrabold text-white"
-          >
-            {board.key}
-          </span>
-          <h1 className="text-[22px] font-bold tracking-tight sm:text-[28px]">{board.name}</h1>
-          <BaseBadge color={board.my_role === "admin" ? "brand" : "gray"}>{roleLabel[board.my_role]}</BaseBadge>
-        </div>
-        <p className="mt-1 text-[13px] text-ink-500">
-          {board.columns.length} {board.columns.length === 1 ? "column" : "columns"} · {cardCount}{" "}
-          {cardCount === 1 ? "card" : "cards"} · {members.length} {members.length === 1 ? "member" : "members"}
-        </p>
+        <BoardHeader board={board} members={members} />
 
         <div className="mt-5">
           <StatCards stats={stats} />

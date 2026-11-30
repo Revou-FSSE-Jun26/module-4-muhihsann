@@ -596,3 +596,19 @@ def delete_card(card_id, user_id):
 > | `BaseModal` | ... Full screen below `sm`, centered card above. Modals stack: only the newest answers Escape and Tab, so a confirmation opened over a form closes on its own. |
 
 **Why:** Delete card opens a confirmation over the card modal. Both modals listened for Escape, so one press closed both, and the card modal's focus trap pulled Tab out of the confirmation. The test for this now presses Escape in the confirmation and checks that the card modal stays open.
+
+---
+
+## Round 17: Board header (2026-11-30)
+
+**Trigger:** I built Members, Analytics, and board settings (tasks 23.4, 23.6, 23.7) and checked them in Edge as an Admin and as a User. These were read-only checks: no live members were added or removed.
+
+### C-44: One Members panel, and the key can be changed with the name (`specs/design.md` 2, 6.1, 6.6; `specs/tasks.md` 23)
+
+**Before**
+> | `/boards/[id]` | `app/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>` | `KanbanBoard` (client), `SearchInput`, `AddColumnForm`, `AnalyticsPanel` (admin only), `MembersPanel` |
+
+**After**
+> | `/boards/[id]` | `app/(app)/boards/[id]/page.tsx` | **Server** | `GET /api/boards/<id>`, `GET /api/boards/<id>/members`, `GET /api/users/me/stats` (in parallel) | `BoardHeader` (client: `MembersPanel`, `AnalyticsPanel` and `BoardSettingsForm` for Admins), `StatCards`, `KanbanBoard` (client) |
+
+**Why:** The first design split membership into `MembersPanel` and a separate `AddMemberForm` modal. Adding someone is something you do while looking at the list, so the form is now at the bottom of the panel, and one modal does the whole job. R20.1 lets an Admin change the board's card key, but no screen offered it; it sits next to the name in board settings, with a note that existing card codes change too. The panel also lets an Admin leave a board (the API keeps at least one Admin, R12.6, and the message shows in the panel).

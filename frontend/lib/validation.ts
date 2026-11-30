@@ -47,6 +47,15 @@ export function validateLogin(values: Record<LoginField, string>): FieldErrors<L
   return errors;
 }
 
+export function validateEmail(email: string): string | undefined {
+  return emailError(email);
+}
+
+/** Mirrors BoardUpdateSchema.key: 2 to 5 letters, stored in capitals. */
+export function validateBoardKey(key: string): string | undefined {
+  return /^[A-Za-z]{2,5}$/.test(key.trim()) ? undefined : "Use 2 to 5 letters, A to Z.";
+}
+
 /** Mirrors BoardNameSchema: 1 to 100 characters after trimming. */
 export const BOARD_NAME_MAX = 100;
 

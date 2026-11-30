@@ -230,6 +230,12 @@ Coming with the frontend:
 
 ![Card details with comments and time](docs/screenshots/card-modal.png)
 
+### Members and analytics
+
+| | |
+|---|---|
+| ![Board members](docs/screenshots/members.png) | ![Board analytics](docs/screenshots/analytics.png) |
+
 ### Notifications
 
 ![Notifications](docs/screenshots/notification-bell.png)

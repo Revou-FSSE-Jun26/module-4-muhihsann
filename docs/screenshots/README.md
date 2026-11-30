@@ -9,6 +9,7 @@ Screenshots for the main README.
 | `board-detail.png` | Board with columns and cards |
 | `drag.png` | A card being dragged between columns |
 | `card-modal.png` | Card details with comments |
+| `members.png`, `analytics.png` | Board members and board analytics |
 | `notification-bell.png` | Notification bell with unread notifications |
 | `my-tasks.png` | My Tasks |
 | `activity.png`, `calendar.png`, `notes.png`, `companies.png` | The other sidebar pages |
