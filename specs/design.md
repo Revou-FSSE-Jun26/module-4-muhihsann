@@ -66,16 +66,16 @@ RevoTask/
     ├── app/                   routes (see section 6): (app)/ holds the signed-in pages and their shell layout;
     │                          login/, register/, logout/route.ts (clears the session cookies), not-found.tsx
     ├── components/
-    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, IconButton, MenuItem, FormAlert
+    │   ├── shared/            BaseButton, BaseBadge, BaseModal, IconTile, TextField, TextAreaField, SelectField, IconButton, MenuItem, Dropdown, Avatar, ConfirmDialog, FormAlert
     │   ├── auth/              AuthShell, LoginForm, RegisterForm, SlowServerNotice
     │   ├── dashboard/         StatCards
     │   ├── layout/            AppShell, Sidebar, Header, NotificationBell, AppToaster
-    │   ├── boards/            BoardGrid, CreateBoardForm, KanbanBoard, KanbanColumn, AddColumnForm, AnalyticsPanel, MembersPanel, AddMemberForm, SearchInput
-    │   ├── cards/             CardItem, AddCardForm, CardDetailModal
+    │   ├── boards/            BoardGrid, CreateBoardForm, BoardPicker, KanbanBoard, KanbanColumn, BoardToolbar, ColumnMenu, ColumnNameForm, AnalyticsPanel, MembersPanel, AddMemberForm
+    │   ├── cards/             CardItem, DragGhost, AddCardForm, CardDetailModal
     │   └── comments/          CommentList, CommentItem, CommentForm
     ├── context/               AuthContext.tsx, ShellContext.tsx (opens the shared create-board form)
-    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion, useSlowRequest, useDismiss
-    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts, navigation.ts, lastBoard.ts, activity.ts, time.ts, format.ts
+    ├── hooks/                 useDragAndDrop, useNotifications, useErrorHandler, useDebounce, usePrefersReducedMotion, useSlowRequest, useDismiss, useFlip
+    ├── lib/                   apiClient.ts, errors.ts, toast.ts, auth.ts, serverAuth.ts, ordering.ts, theme.ts, cn.ts, permissions.ts, validation.ts, navigation.ts, lastBoard.ts, activity.ts, time.ts, format.ts, board.ts
     ├── types/                 index.ts (every API response type: Board, Column, Card, Comment, Notification, User, ...)
     ├── app/globals.css        Tailwind 4 entry and the Iris @theme tokens
     ├── proxy.ts               auth redirects (Next.js 16 name for middleware)
@@ -532,7 +532,9 @@ export async function apiClient<T>(path: string, opts: {
 
 ### 6.6 Board Detail UI
 
-- **Layout:** header row (board name, `SearchInput`, Add column, Members, Analytics for admins) above a horizontal scroller `flex gap-4 overflow-x-auto` holding `w-72 shrink-0` columns (FE-12). On mobile the header wraps and the columns scroll sideways.
+- **Layout:** the board name, key, and your role, then `StatCards` (R22.3), then a toolbar (Filter, search, New) above a horizontal scroller `flex gap-3 overflow-x-auto` holding `w-72 shrink-0` columns (FE-12). Add column is a dashed tile after the last column, for Admins. Members and Analytics open from the board header (tasks 23.6, 23.7). On a phone the search takes the first toolbar row and the columns scroll sideways inside their own strip.
+- **Column menu (Admin, FE-20):** ⋮ on the column header: Rename, Move left / Move right (one `PATCH /columns/reorder` with the moved column's new midpoint order), six colour swatches, and Delete, which asks first and says how many cards go with it. The menu is portalled and placed under the button, so the scrolling board can't clip it.
+- **Not found:** the page treats a 403 (not a member) like a 404 and shows the not-found page, so it doesn't confirm that a board id exists.
 - **Search (R14):** `SearchInput` holds the raw text. `KanbanBoard` filters each column's cards with `useDebounce(query, 300)` using a case-insensitive `title.includes`. If nothing matches, it shows "No cards match". Drag is turned off while a filter is active, because the drop position would be computed from a partial list.
 - **Card click** opens `CardDetailModal`. **Keyboard path (FE-13):** the modal has a "Move to column" `<select>` that calls the same position endpoint, appending the card to the chosen column.
 - **Comment editing (R9.9):** `CommentItem` shows Edit and Delete only when `comment.author.id === user.id`. Edit swaps the text for a textarea with Save and Cancel buttons.
@@ -572,7 +574,7 @@ export async function apiClient<T>(path: string, opts: {
 | Settings | `/settings` |
 | User menu | Profile, Settings, Log out |
 
-- **Top bar:** breadcrumbs, member avatars on board pages, `NotificationBell`, a Help button, and Create Task. Create Task opens `AddCardForm` for the current board, or a board picker first on other pages.
+- **Top bar:** breadcrumbs, member avatars on board pages, `NotificationBell`, a Help button, and Create Task. Create Task opens `AddCardForm` for the current board, or a board picker first on other pages; picking a board opens `/boards/<id>?new=card`, which starts with the form open. The board page tells the shell its members and its add-card action through `ShellContext.activeBoard` while it is open.
 - **Stat cards (R22.3):** `StatCards` sits under the greeting on `/` and `/boards/[id]`, with data from `GET /api/users/me/stats`.
 - **Layout:** the app fills the viewport. The sidebar is `sticky top-0 h-dvh` and scrolls on its own. Below 860 px (the `shell` breakpoint in `globals.css`) it becomes a drawer opened by a menu button; Escape, the backdrop, or any link closes it, and while it is closed it is `invisible`, so Tab skips it.
 - **Menus:** the workspace menu, the account menu, and the bell close on Escape or a click outside (`hooks/useDismiss.ts`). Menu triggers that show visible text (workspace, account) take their accessible name from that text, not an `aria-label`. These triggers, the fold-away section headers, and More are written in place in `Sidebar.tsx`: they are disclosure and menu controls with their own layout, not actions, so `BaseButton` and `IconButton` don't fit them.

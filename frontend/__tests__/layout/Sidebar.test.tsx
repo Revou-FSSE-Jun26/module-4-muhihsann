@@ -37,7 +37,7 @@ const openCreateBoard = jest.fn();
 function renderSidebar(props: Partial<Parameters<typeof Sidebar>[0]> = {}) {
   render(
     <AuthProvider initialToken="token" initialUser={user}>
-      <ShellContext.Provider value={{ openCreateBoard }}>
+      <ShellContext.Provider value={{ openCreateBoard, openCreateTask: jest.fn(), activeBoard: null, setActiveBoard: jest.fn() }}>
         <Sidebar boards={boards} recent={recent} open={false} onNavigate={jest.fn()} {...props} />
       </ShellContext.Provider>
     </AuthProvider>,
@@ -103,7 +103,7 @@ describe("Sidebar (R32.1)", () => {
     const nav = within(renderSidebar());
 
     expect(nav.getByRole("link", { name: /Marketing Q4/ })).toHaveAttribute("href", "/boards/b2");
-    expect(nav.getByRole("link", { name: /Website Redesign Moved WEB-36/ })).toHaveAttribute("href", "/boards/b1");
+    expect(nav.getByRole("link", { name: /Moved WEB-36/ })).toHaveAttribute("href", "/boards/b1");
   });
 
   it("folds a section away", async () => {

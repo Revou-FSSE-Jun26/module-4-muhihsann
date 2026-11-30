@@ -57,6 +57,26 @@ export function validateBoardName(name: string): string | undefined {
   return undefined;
 }
 
+/** Mirrors ColumnNameSchema: 1 to 100 characters after trimming. */
+export function validateColumnName(name: string): string | undefined {
+  const value = name.trim();
+  if (!value) return "Enter a column name.";
+  if (value.length > 100) return "Use 100 characters or fewer.";
+  return undefined;
+}
+
+export type CardField = "title" | "description";
+
+/** Mirrors CardCreateSchema: title 1 to 200, description up to 5000. */
+export function validateCard(values: { title: string; description: string }): FieldErrors<CardField> {
+  const errors: FieldErrors<CardField> = {};
+  const title = values.title.trim();
+  if (!title) errors.title = "Enter a title.";
+  else if (title.length > 200) errors.title = "Use 200 characters or fewer.";
+  if (values.description.trim().length > 5000) errors.description = "Use 5000 characters or fewer.";
+  return errors;
+}
+
 export function hasErrors(errors: Record<string, string | undefined>): boolean {
   return Object.values(errors).some(Boolean);
 }

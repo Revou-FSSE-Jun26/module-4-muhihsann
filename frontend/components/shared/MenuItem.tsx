@@ -16,6 +16,8 @@ interface CommonProps {
   tone?: Tone;
   /** Let the text wrap onto several lines (notifications) instead of truncating (menus). */
   wrap?: boolean;
+  /** For a toggle row (a filter option): sets aria-pressed. Buttons only. */
+  pressed?: boolean;
   className?: string;
   children: ReactNode;
 }
@@ -27,7 +29,7 @@ interface CommonProps {
 export default function MenuItem(
   props: CommonProps & ({ href: string; onClick?: () => void } | { href?: undefined; onClick: () => void }),
 ) {
-  const { icon, tone = "default", wrap = false, className, children } = props;
+  const { icon, tone = "default", wrap = false, pressed, className, children } = props;
   const content = (
     <>
       {icon && (
@@ -49,7 +51,7 @@ export default function MenuItem(
     );
   }
   return (
-    <button type="button" onClick={props.onClick} className={classes}>
+    <button type="button" aria-pressed={pressed} onClick={props.onClick} className={classes}>
       {content}
     </button>
   );

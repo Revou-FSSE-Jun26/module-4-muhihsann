@@ -46,6 +46,20 @@
     }
   }
 
+  /* Board (design 6.10): a new card slides up; the drag ghost lifts with a tilt. */
+  --animate-card-in: card-in 350ms var(--ease-out-soft);
+  --animate-lift: lift 200ms var(--ease-out-soft) forwards;
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+  @keyframes lift {
+    to {
+      transform: rotate(4deg) scale(1.03);
+    }
+  }
   @keyframes modal-in {
     from {
       opacity: 0;

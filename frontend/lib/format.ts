@@ -21,3 +21,21 @@ export function formatDate(iso: string): string {
     timeZone: "UTC",
   });
 }
+
+/** "2026-12-02" or an ISO timestamp -> "2 Dec". */
+export function formatShortDate(value: string): string {
+  const iso = value.length === 10 ? `${value}T00:00:00Z` : value;
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** Today as "YYYY-MM-DD" in UTC: the same on the server and in the browser. */
+export function todayUtc(nowMs: number = Date.now()): string {
+  return new Date(nowMs).toISOString().slice(0, 10);
+}
+
+/** "Muhamad Ihsan" -> "MI", "Bea" -> "BE". */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "?").slice(0, 2);
+  return letters.toUpperCase();
+}

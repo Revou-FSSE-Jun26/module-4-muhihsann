@@ -25,13 +25,13 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import Dropdown from "@/components/shared/Dropdown";
 import IconButton from "@/components/shared/IconButton";
 import IconTile from "@/components/shared/IconTile";
 import MenuItem from "@/components/shared/MenuItem";
 import { useAuth } from "@/context/AuthContext";
 import { useShell } from "@/context/ShellContext";
-import { useDismiss } from "@/hooks/useDismiss";
 import { activitySummary } from "@/lib/activity";
 import { cn } from "@/lib/cn";
 import { readLastBoard, subscribeLastBoard, taskHref } from "@/lib/lastBoard";
@@ -108,7 +108,7 @@ function Section({ title, action, children }: { title: string; action?: ReactNod
   );
 }
 
-/** A button that opens a small menu above or below it. */
+/** A full-width row that opens a small menu (workspace and account menus). */
 function MenuButton({
   placement,
   trigger,
@@ -120,34 +120,17 @@ function MenuButton({
   className: string;
   children: (close: () => void) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const wrapper = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-  useDismiss(wrapper, open, () => setOpen(false));
   return (
-    <div ref={wrapper} className="relative">
-      <button
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((v) => !v)}
-        className={className}
-      >
-        {trigger}
-      </button>
-      {open && (
-        <div
-          id={menuId}
-          className={cn(
-            "absolute inset-x-0 z-40 min-w-48 rounded-2xl border border-line bg-panel p-1.5 shadow-xl animate-modal-in",
-            placement === "above" ? "bottom-[calc(100%+8px)]" : "top-[calc(100%+6px)]",
-          )}
-        >
-          {children(() => setOpen(false))}
-        </div>
+    <Dropdown
+      placement={placement}
+      trigger={(props) => (
+        <button type="button" className={className} {...props}>
+          {trigger}
+        </button>
       )}
-    </div>
+    >
+      {children}
+    </Dropdown>
   );
 }
 
@@ -273,10 +256,12 @@ export default function Sidebar({
                 <Link
                   href={`/boards/${a.board.id}`}
                   onClick={onNavigate}
-                  className="flex items-center gap-2 rounded-[9px] px-2 py-1.5 text-xs text-ink-700 hover:bg-surface"
+                  className="block rounded-[9px] px-2 py-1.5 text-xs text-ink-700 hover:bg-surface"
                 >
-                  <span className="min-w-0 flex-1 truncate">{a.board.name}</span>
-                  <span className="max-w-[88px] shrink-0 truncate text-[11px] text-ink-400">{activitySummary(a)}</span>
+                  <span className="block truncate">{activitySummary(a)}</span>
+                  <span className="block truncate text-[11px] text-ink-400">
+                    {a.actor.name.split(/\s+/)[0]} · {a.board.name}
+                  </span>
                 </Link>
               </li>
             ))}

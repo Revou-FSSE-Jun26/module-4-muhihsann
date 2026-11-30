@@ -177,13 +177,13 @@ Legend: `[ ]` not started, `[x]` done.
   - [x] 18.3 `BaseModal.tsx`: focus trap, Escape, `role="dialog"`, labelled title · ACs: R18.3, R18.4 · Design: 6.5 · Guidelines: FE-06, FE-13
   - [x] 18.4 `__tests__/components/*.test.tsx`: each variant found by role and name, disabled and `aria-busy` while loading, modal closes on Escape, backdrop, and Close, focus moves into the modal, Tab stays inside, focus returns to the trigger · Guidelines: FE-16
 
-- [ ] **19. Hooks**
+- [x] **19. Hooks**
   - [x] 19.1 `hooks/useErrorHandler.ts`: status → toast map, logout on 401 · ACs: R3.3, R17.3 · Design: 6.4 · Guidelines: FE-04
   - [x] 19.2 `hooks/useDebounce.ts`: 300 ms · ACs: R14.1 · Design: 6.4 · Guidelines: FE-11
   - [x] 19.3 `lib/ordering.ts`: midpoint, top, bottom, and append orders · ACs: R8.4 · Design: 4 · Guidelines: DB-03
-  - [ ] 19.4 `hooks/useDragAndDrop.ts`: native HTML5 drag-and-drop, snapshot, optimistic move, `PATCH /api/cards/<id>/position`, apply `rebalanced`, revert on error · ACs: R8.4, R8.5, R8.7 · Design: 6.4 · Guidelines: FE-09
+  - [x] 19.4 `hooks/useDragAndDrop.ts`: native HTML5 drag-and-drop, snapshot, optimistic move, `PATCH /api/cards/<id>/position`, apply `rebalanced`, revert on error · ACs: R8.4, R8.5, R8.7 · Design: 6.4 · Guidelines: FE-09
   - [x] 19.5 `hooks/useNotifications.ts`: fetch on mount, then every 30 s, clean up the interval, `markRead` · ACs: R10.5, R10.7 · Design: 6.4 · Guidelines: FE-10
-  - [ ] 19.6 `__tests__/hooks/useDragAndDrop.test.tsx`: reverts when `apiClient` rejects. (`useErrorHandler` and `lib/ordering` tests already live in `__tests__/hooks/` and `__tests__/lib/`.)
+  - [x] 19.6 `__tests__/hooks/useDragAndDrop.test.tsx`: reverts when `apiClient` rejects. (`useErrorHandler` and `lib/ordering` tests already live in `__tests__/hooks/` and `__tests__/lib/`.)
 
 ## Phase D: Frontend pages
 
@@ -205,11 +205,11 @@ Legend: `[ ]` not started, `[x]` done.
 
 - [ ] **23. `/boards/[id]` Board Detail page** (`app/(app)/boards/[id]/page.tsx`, Server Component)
   - Also adds the top bar's member avatars and Create Task button, which opens `AddCardForm` (R32.3), and calls `rememberBoard()` so the sidebar's Task link opens this board next time, and renders `StatCards` under the board title (task 50, R22.3).
-  - [ ] 23.1 Server fetch of `GET /api/boards/<id>`, and `notFound()` on 404, and `serverApi()` sends a 401 to `/logout` (6.2) · ACs: R5.2, R8.6 · Guidelines: FE-02
-  - [ ] 23.2 `KanbanBoard.tsx`, `KanbanColumn.tsx`, `CardItem.tsx`: horizontal scroll layout, drag handlers from `useDragAndDrop`, `data-testid` hooks · ACs: R5.3, R7.6, R8.4, R8.5 · Guidelines: FE-09, FE-12, FE-14
-  - [ ] 23.3 `AddColumnForm.tsx`, `AddCardForm.tsx` inside `BaseModal`; column rename, delete, and Move left/right (`PATCH /api/boards/<id>/columns/reorder`) · ACs: R6.1, R6.2, R6.3, R6.4, R6.6, R7.1 · Guidelines: FE-06
+  - [x] 23.1 Server fetch of `GET /api/boards/<id>`, and `notFound()` on 404, and `serverApi()` sends a 401 to `/logout` (6.2) · ACs: R5.2, R8.6 · Guidelines: FE-02
+  - [x] 23.2 `KanbanBoard.tsx`, `KanbanColumn.tsx`, `CardItem.tsx`: horizontal scroll layout, drag handlers from `useDragAndDrop`, `data-testid` hooks · ACs: R5.3, R7.6, R8.4, R8.5 · Guidelines: FE-09, FE-12, FE-14
+  - [x] 23.3 `ColumnNameForm.tsx` (add and rename), `AddCardForm.tsx` inside `BaseModal`; column rename, delete, and Move left/right (`PATCH /api/boards/<id>/columns/reorder`) · ACs: R6.1, R6.2, R6.3, R6.4, R6.6, R7.1 · Guidelines: FE-06
   - [ ] 23.4 Board rename and delete for admins · ACs: R4.3, R4.4
-  - [ ] 23.5 `SearchInput.tsx` + `useDebounce` filter + "No cards match" · ACs: R14.1, R14.2, R14.3 · Guidelines: FE-11
+  - [x] 23.5 Search in `BoardToolbar.tsx` + `useDebounce` filter + "No cards match" · ACs: R14.1, R14.2, R14.3 · Guidelines: FE-11
   - [ ] 23.6 `MembersPanel.tsx`, `AddMemberForm.tsx` (inside `BaseModal`) · ACs: R12.1, R12.2, R12.4, R12.5 · Guidelines: FE-06
   - [ ] 23.7 `AnalyticsPanel.tsx`: admin only, `GET /api/boards/<id>/analytics` · ACs: R11.6
 
@@ -248,8 +248,10 @@ Legend: `[ ]` not started, `[x]` done.
 - [ ] **51. Kanban visuals, motion, and role-aware controls**
   - Files: `CardItem.tsx`, `KanbanColumn.tsx`, `hooks/useDragAndDrop.ts` (FLIP and ghost), `hooks/usePrefersReducedMotion.ts`, `lib/permissions.ts`.
   - ACs: R19.7, R20.6, R20.7, R33.2, R33.3, R33.4, R33.5, R33.6 · Design: 6.10, 6.11 · Guidelines: FE-09, FE-18, FE-20
+  - Done except R33.3 (a status change in `CardDetailModal` flies the card to its new column), which comes with task 24.
 
 - [ ] **52. Board toolbar: view tabs and Filter** (`BoardViewTabs.tsx`, `PriorityFilter.tsx`)
+  - Filter is done (in `BoardToolbar.tsx`). The Kanban / Timeline / Calendar tabs come with tasks 53 and 54, so no tab leads to an empty view.
   - ACs: R31.1, R31.2 · Design: 6.11 · Guidelines: FE-11
 
 - [ ] **53. Timeline tab** (`components/boards/TimelineView.tsx`)

@@ -12,7 +12,7 @@ export const activityVerb: Record<ActivityType, string> = {
   member_added: "Added",
 };
 
-/** "Moved WEB-36", or "Added Bea" for a membership change, which has no card. */
+/** "Moved WEB-36", "Commented on WEB-4", or "Added Bea Santos" for a membership change. */
 export function activitySummary(activity: Activity): string {
   const subject = activity.card ? activity.card.code : activity.detail;
   return `${activityVerb[activity.type]} ${subject}`.trim();

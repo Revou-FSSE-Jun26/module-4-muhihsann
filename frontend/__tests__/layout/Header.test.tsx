@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Header from "@/components/layout/Header";
 import { AuthProvider } from "@/context/AuthContext";
+import { ShellContext } from "@/context/ShellContext";
 import type { Board, User } from "@/types";
 
 let pathname = "/";
@@ -20,10 +21,14 @@ const boards: Board[] = [
   { id: "b1", name: "Website Redesign", key: "WEB", company_id: null, owner_id: "u1", my_role: "admin", created_at: "", updated_at: "" },
 ];
 
+const openCreateTask = jest.fn();
+
 function renderHeader(onOpenDrawer = jest.fn()) {
   render(
     <AuthProvider initialToken="token" initialUser={user}>
-      <Header boards={boards} drawerOpen={false} onOpenDrawer={onOpenDrawer} />
+      <ShellContext.Provider value={{ openCreateBoard: jest.fn(), openCreateTask, activeBoard: null, setActiveBoard: jest.fn() }}>
+        <Header boards={boards} drawerOpen={false} onOpenDrawer={onOpenDrawer} />
+      </ShellContext.Provider>
     </AuthProvider>,
   );
   return onOpenDrawer;
@@ -56,5 +61,11 @@ describe("Header (R32.3)", () => {
     const onOpenDrawer = renderHeader();
     await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
     expect(onOpenDrawer).toHaveBeenCalledTimes(1);
+  });
+
+  it("has Create Task (R32.3)", async () => {
+    renderHeader();
+    await userEvent.click(screen.getByRole("button", { name: "Create task" }));
+    expect(openCreateTask).toHaveBeenCalledTimes(1);
   });
 });

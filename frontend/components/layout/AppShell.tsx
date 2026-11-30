@@ -2,14 +2,15 @@
 
 /**
  * Full-window frame for every signed-in page (task 49, R32.2, R32.4): the sidebar, the top bar,
- * and the page. Owns the drawer state used below 860 px, and the one create-board form that the
- * sidebar and the Dashboard both open (ShellContext).
+ * and the page. Owns the drawer state used below 860 px, the one create-board form that the
+ * sidebar and the Dashboard both open, and Create Task (ShellContext).
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import BoardPicker from "@/components/boards/BoardPicker";
 import CreateBoardForm from "@/components/boards/CreateBoardForm";
 import Header from "@/components/layout/Header";
 import Sidebar from "@/components/layout/Sidebar";
-import { ShellContext } from "@/context/ShellContext";
+import { ShellContext, type ActiveBoard } from "@/context/ShellContext";
 import type { Activity, Board } from "@/types";
 
 export default function AppShell({
@@ -23,6 +24,8 @@ export default function AppShell({
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [creatingBoard, setCreatingBoard] = useState(false);
+  const [pickingBoard, setPickingBoard] = useState(false);
+  const [activeBoard, setActiveBoard] = useState<ActiveBoard | null>(null);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -37,10 +40,15 @@ export default function AppShell({
     () => ({
       openCreateBoard: () => {
         setDrawerOpen(false);
+        setPickingBoard(false);
         setCreatingBoard(true);
       },
+      // On a board page Create Task adds a card to it; elsewhere it asks which board first.
+      openCreateTask: () => (activeBoard ? activeBoard.openAddCard() : setPickingBoard(true)),
+      activeBoard,
+      setActiveBoard,
     }),
-    [],
+    [activeBoard],
   );
 
   return (
@@ -62,6 +70,12 @@ export default function AppShell({
         </div>
       </div>
       <CreateBoardForm open={creatingBoard} onClose={() => setCreatingBoard(false)} />
+      <BoardPicker
+        open={pickingBoard}
+        boards={boards}
+        onClose={() => setPickingBoard(false)}
+        onNewBoard={actions.openCreateBoard}
+      />
     </ShellContext.Provider>
   );
 }

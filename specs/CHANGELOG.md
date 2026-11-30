@@ -534,3 +534,39 @@ def delete_card(card_id, user_id):
 > | `BaseButton` | `variant: "primary" \| "secondary" \| "destructive" \| "dashed"`, `size?: "sm" \| "md" \| "lg" \| "tile"`, ...
 
 **Why:** The New board tile in the mock is a dashed placeholder the size of a board tile, and the board page needs the same look for Add card and Add column. Adding it to `BaseButton` keeps it in one place (FE-05, see V-07). I also moved the corner radius out of the button's base classes into each size. `cn()` joins classes without resolving conflicts, so a tile's `rounded-2xl` next to the base `rounded-[10px]` would have depended on CSS order, the same bug round 13 found with the login button's height.
+
+---
+
+## Round 15: Board page (2026-11-30)
+
+**Trigger:** I built the Board page with drag-and-drop (tasks 19.4, 23, 51, part of 52) and tested it in Edge against the live API: a real native drag between columns, a reload to confirm the saved position, and a refused move (the API forced to fail) to watch the rollback.
+
+### C-39: The board layout as built (`specs/design.md` 6.6, 2)
+
+**Before**
+> **Layout:** header row (board name, `SearchInput`, Add column, Members, Analytics for admins) above a horizontal scroller `flex gap-4 overflow-x-auto` holding `w-72 shrink-0` columns (FE-12). On mobile the header wraps and the columns scroll sideways.
+
+**After**
+> **Layout:** the board name, key, and your role, then `StatCards` (R22.3), then a toolbar (Filter, search, New) above a horizontal scroller `flex gap-3 overflow-x-auto` holding `w-72 shrink-0` columns (FE-12). Add column is a dashed tile after the last column, for Admins. Members and Analytics open from the board header (tasks 23.6, 23.7). On a phone the search takes the first toolbar row and the columns scroll sideways inside their own strip.
+
+**Why:** The 6.6 layout came from the first design, before round 8 added the stat cards (R22.3), the priority Filter (R31), and the screenshot-1 toolbar. Building it showed three more things the design didn't say: where Add column goes (a tile after the last column, which is where you look when you want another one), how the column menu stays visible inside a sideways-scrolling board (it's portalled), and what a non-member sees (the not-found page, so a guessed board id isn't confirmed). I wrote all three into 6.6.
+
+### C-40: Create Task off a board page (`specs/design.md` 6.8)
+
+**Before**
+> Create Task opens `AddCardForm` for the current board, or a board picker first on other pages.
+
+**After**
+> ... picking a board opens `/boards/<id>?new=card`, which starts with the form open. The board page tells the shell its members and its add-card action through `ShellContext.activeBoard` while it is open.
+
+**Why:** The top bar belongs to the shell, but the add-card form needs the board's columns and members, which only the board page has. Passing them through the shell's context keeps one form, owned by the board, instead of a second copy in the top bar. The `?new=card` flag is removed from the URL once the form opens, so a reload doesn't reopen it.
+
+### C-41: View tabs wait for their views (`specs/tasks.md` 52)
+
+**Before**
+> - [ ] **52. Board toolbar: view tabs and Filter**
+
+**After**
+> Filter is done. The Kanban / Timeline / Calendar tabs come with tasks 53 and 54, so no tab leads to an empty view.
+
+**Why:** Same reason as C-36. Timeline and Calendar aren't built, and a tab that opens nothing looks broken.
